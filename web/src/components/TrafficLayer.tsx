@@ -29,7 +29,7 @@ function buildDots(): Float32Array[] {
   return out;
 }
 
-function drawPlane(ctx: CanvasRenderingContext2D, size: number) {
+export function drawPlane(ctx: CanvasRenderingContext2D, size: number) {
   ctx.beginPath();
   ctx.moveTo(size, 0);
   ctx.lineTo(-size * 0.2, size * 0.28);
@@ -50,7 +50,7 @@ function drawPlane(ctx: CanvasRenderingContext2D, size: number) {
   ctx.closePath();
   ctx.fill();
 }
-function drawShip(ctx: CanvasRenderingContext2D, size: number) {
+export function drawShip(ctx: CanvasRenderingContext2D, size: number) {
   ctx.beginPath();
   ctx.moveTo(size, 0);
   ctx.lineTo(size * 0.55, size * 0.5);

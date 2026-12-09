@@ -24,7 +24,7 @@ npx vitest run       # engine tests
 | **Evolve** (Transmission / Symptoms / Abilities) | 73 genes in a honeycomb tree. **Double-click** a gene to buy it. The game **pauses** while you decide. |
 | **Cure** | Global research that starts when rich countries detect you; slowed by *Drug resistance* and *Genetic hardening*. |
 | **Severity / Lethality / Infectivity** | Visibility, daily death rate and spread. Symptoms make countries detect you. |
-| **Airports, seaports, borders** | ✈ / ⚓ icons; countries close them. **Planes and ships animate on the map: white = healthy, red = infected.** |
+| **Airports, seaports, borders** | ✈ / ⚓ icons. Each country only has routes to a few partners (Africa mostly links to Africa, Europe and the Middle East). Countries **close and later reopen** airports, ports and borders as the crisis evolves. **Planes and ships animate on the map and on a rotating globe: white = healthy, red = infected.** |
 | **Plague types** | Virus, Bacteria, Fungus, Parasite + **special types** (see below). |
 | **Difficulty** | Casual / Normal / Brutal. |
 | **Country traits** | Every country has a personality: rich/poor, cold/temperate/humid/arid, sociable/reserved, rural/urban. Genes work differently in each. |
@@ -43,7 +43,7 @@ Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, S
 2. **Active abilities** (clickable powers with cooldowns) on the map.
 3. **DNA economy**: verify against the original and tune passive DNA / achievements / gene costs.
 4. **Country data**: add small countries missing from the 110 m map, or a higher-resolution map.
-5. **Globe mode** (Google-Earth-style rotation) — planned, not finished.
+5. **Globe mode polish** — a Google-Earth-style globe exists (drag to rotate, wheel to zoom, double-click to centre); needs GPU/perf tuning, pinch-zoom and nicer lighting.
 6. **Touch / mobile UX**, accessibility, sound, translations (ES/EN today).
 7. More tests and balance runs.
 

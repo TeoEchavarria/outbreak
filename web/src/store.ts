@@ -8,6 +8,7 @@ const SAVE_KEY = 'outbreak:save:v1';
 const PROG_KEY = 'outbreak:progress:v1';
 const BEST_KEY = 'outbreak:best:v1';
 const LANG_KEY = 'outbreak:lang';
+const VIEW_KEY = 'outbreak:view';
 
 export type Screen = 'menu' | 'play' | 'levels' | 'type' | 'difficulty' | 'name' | 'pick' | 'game' | 'howto' | 'progress' | 'about';
 export interface Progress { stars: Record<number, number> }
@@ -38,7 +39,7 @@ function detectLang(): Lang {
 
 export function loadSave(): GameState | null {
   const g = read<GameState | null>(SAVE_KEY, null);
-  return g && g.v === 2 && g.countries?.length === W.n ? g : null;
+  return g && g.v === 3 && g.countries?.length === W.n ? g : null;
 }
 
 interface Store {
@@ -47,6 +48,8 @@ interface Store {
   game: GameState | null;
   version: number;
   speed: number; // 0 = pausa
+  viewMode: 'flat' | 'globe';
+  setViewMode: (m: 'flat' | 'globe') => void;
   selected: number | null;
   hover: number | null;
   setHover: (i: number | null) => void;
@@ -82,6 +85,8 @@ export const useStore = create<Store>((set, get) => ({
   game: null,
   version: 0,
   speed: 1,
+  viewMode: read<string>(VIEW_KEY, 'flat') === 'globe' ? 'globe' : 'flat',
+  setViewMode: (viewMode) => { write(VIEW_KEY, viewMode); set({ viewMode, hover: null }); },
   selected: null,
   hover: null,
   setHover: (hover) => set({ hover }),

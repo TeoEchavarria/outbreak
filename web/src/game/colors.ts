@@ -1,0 +1,24 @@
+import type { GameState } from './types';
+import { BASE_COLOR } from './geo';
+import { WORLD as W } from './world';
+
+export type RGB = [number, number, number];
+export const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const css = (c: RGB) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+export const INFECTED: RGB = [214, 24, 44];
+export const DEAD: RGB = [58, 8, 20];
+export const SHIELD: RGB = [70, 150, 255];
+export const NO_DATA: RGB = [110, 120, 118];
+
+/** Color de un pais en partida (infeccion o capa de respuesta). */
+export function countryColor(idx: number, game: GameState, layer: 'infection' | 'response'): RGB {
+  if (idx < 0) return NO_DATA;
+  const base = BASE_COLOR[idx];
+  const c = game.countries[idx];
+  if (layer === 'response') return mix(mix(base, [50, 60, 70], 0.55), SHIELD, c.measures * 0.9);
+  const inf = c.i + c.d;
+  if (inf < 0.5) return base;
+  const f = inf / W.countries[idx].pop;
+  const t = Math.min(1, Math.pow(f, 0.3) * 1.2);
+  return mix(base, mix(INFECTED, DEAD, Math.pow(c.d / inf, 0.8)), t * 0.78);
+}

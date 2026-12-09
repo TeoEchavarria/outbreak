@@ -16,7 +16,7 @@ export interface Vehicle {
   px: number; py: number; // ultima posicion (mapa)
   ang: number;
 }
-export interface Burst { x: number; y: number; age: number; kind: Vehicle['kind'] }
+export interface Burst { x: number; y: number; c: number; age: number; kind: Vehicle['kind'] }
 
 const N = W.n;
 const byAir = [...W.countries.keys()].sort((a, b) => W.countries[b].air - W.countries[a].air);
@@ -31,14 +31,21 @@ function cumulative(ids: number[], w: (i: number) => number): number[] {
   for (const i of ids) { s += w(i); out.push(s); }
   return out;
 }
-const airCum = cumulative(AIR_HUBS, (i) => W.paxDay[i] ** 0.8);
-const portCum = cumulative(PORT_HUBS, (i) => Math.sqrt(W.capShare[i]) + 0.01);
+const ALL = [...W.countries.keys()];
+const airSrcCum = cumulative(ALL, (i) => W.paxDay[i] ** 0.8 + 1);
+const seaSrcCum = cumulative(ALL, (i) => (W.seaDay[i] > 0 ? Math.sqrt(W.seaDay[i]) + 1 : 0));
 
 function sample(ids: number[], cum: number[], u: number): number {
   const x = u * cum[cum.length - 1];
   let lo = 0, hi = cum.length - 1;
   while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < x) lo = m + 1; else hi = m; }
   return ids[lo];
+}
+/** Destino segun la red de rutas del pais de origen (no todos conectan con todos). */
+function pickRoute(r: { to: Int32Array; sh: Float32Array }, u: number): number {
+  let acc = 0;
+  for (let k = 0; k < r.to.length; k++) { acc += r.sh[k]; if (u <= acc) return r.to[k]; }
+  return r.to[r.to.length - 1];
 }
 
 export function arcPoint(v: { kind: Vehicle['kind']; from: number; to: number }, t: number): { x: number; y: number; ang: number } {
@@ -94,25 +101,19 @@ export class Traffic {
     this.accSea += dt * eff * 2.2;
     while (this.accAir >= 1) {
       this.accAir -= 1;
-      const a = sample(AIR_HUBS, airCum, next(r));
-      let b = sample(AIR_HUBS, airCum, next(r));
-      if (a === b) continue;
+      const a = sample(ALL, airSrcCum, next(r));
+      const rt = W.airOut[a];
+      if (!rt.to.length) continue;
+      const b = pickRoute(rt, next(r));
       if (g && (g.countries[a].airClosed || g.countries[b].airClosed)) continue;
       this.vehicles.push(this.make('air', a, b, this.sick(g, a, 'air'), false));
     }
     while (this.accSea >= 1) {
       this.accSea -= 1;
-      const a = sample(PORT_HUBS, portCum, next(r));
-      // destinos cercanos con mayor probabilidad
-      let best = -1, bw = -1;
-      for (let k = 0; k < 4; k++) {
-        const c = sample(PORT_HUBS, portCum, next(r));
-        if (c === a) continue;
-        const d = Math.hypot(CENTER[a][0] - CENTER[c][0], CENTER[a][1] - CENTER[c][1]);
-        const w = Math.exp(-d / 220) * next(r);
-        if (w > bw) { bw = w; best = c; }
-      }
-      if (best < 0) continue;
+      const a = sample(ALL, seaSrcCum, next(r));
+      const rt = W.seaOut[a];
+      if (!rt.to.length) continue;
+      const best = pickRoute(rt, next(r));
       if (g && (g.countries[a].seaClosed || g.countries[best].seaClosed)) continue;
       this.vehicles.push(this.make('sea', a, best, this.sick(g, a, 'sea'), false));
     }
@@ -121,7 +122,7 @@ export class Traffic {
       v.t += (dt * eff) / v.dur;
       const p = arcPoint(v, Math.min(1, v.t));
       v.px = p.x; v.py = p.y; v.ang = p.ang;
-      if (v.t >= 1 && v.real) this.bursts.push({ x: CENTER[v.to][0], y: CENTER[v.to][1], age: 0, kind: v.kind });
+      if (v.t >= 1 && v.real) this.bursts.push({ x: CENTER[v.to][0], y: CENTER[v.to][1], c: v.to, age: 0, kind: v.kind });
     }
     this.vehicles = this.vehicles.filter((v) => v.t < 1);
     if (this.vehicles.length > 260) this.vehicles.splice(0, this.vehicles.length - 260);

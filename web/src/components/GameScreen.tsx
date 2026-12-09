@@ -7,7 +7,7 @@ import { objText } from '../screens/Menus';
 import { useStore } from '../store';
 import { useTr } from '../useTr';
 import { Evolution } from './Evolution';
-import MapView from './MapView';
+import MapStage, { ViewToggle } from './MapStage';
 import { TraitChips } from './TraitChips';
 import { UPGRADE_BY_ID } from '../game/upgrades';
 import type { GameState, NewsItem } from '../game/types';
@@ -97,7 +97,7 @@ export default function GameScreen() {
 
   return (
     <div className="game">
-      <MapView mode="play" tint={upgradesOpen} />
+      <MapStage mode="play" tint={upgradesOpen} />
       <div className="hud" style={{ display: upgradesOpen ? 'none' : undefined }}>
         <button className="gear" onClick={() => setMenu(true)} aria-label="menu">⚙</button>
         <div className="cyanbox newsbar" onClick={() => toggleNews(true)}>
@@ -120,6 +120,7 @@ export default function GameScreen() {
         <div className="layerbtn">
           <button className={layer === 'infection' ? 'on' : ''} onClick={() => setLayer('infection')}>{tr('hud.layer.infection')}</button>
           <button className={layer === 'response' ? 'on' : ''} onClick={() => setLayer('response')}>{tr('hud.layer.response')}</button>
+          <ViewToggle />
         </div>
         {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
 

@@ -5,7 +5,7 @@ import { fmt } from '../i18n';
 import { loadSave, useStore } from '../store';
 import { BackBtn, Backdrop, Dna, PathogenArt, Silver } from '../ui';
 import { useTr } from '../useTr';
-import MapView from '../components/MapView';
+import MapStage, { ViewToggle } from '../components/MapStage';
 import ConfirmStart from '../components/ConfirmStart';
 import { TraitChips } from '../components/TraitChips';
 import { useState } from 'react';
@@ -213,9 +213,10 @@ export function PickScreen() {
   const ok = c && (!allowed || allowed.includes(c.id));
   return (
     <div className="game">
-      <MapView mode="pick" allowed={allowed} onPick={setCand} />
+      <MapStage mode="pick" allowed={allowed} onPick={setCand} />
       {cand && <ConfirmStart id={cand} onGo={() => pickStart(cand)} onCancel={() => setCand(null)} />}
       <div className="hud">
+        <div className="layerbtn" style={{ top: 14, right: 14 }}><ViewToggle /></div>
         <button className="silver backbtn" onClick={() => go('name')} aria-label="Back" style={{ pointerEvents: 'auto' }}>◂</button>
         <div className="cyanbox newsbar" style={{ cursor: 'default', height: 'auto', padding: '10px 16px', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
           <b style={{ fontSize: 'clamp(16px,3vh,24px)' }}>{tr('pick.title')}</b>

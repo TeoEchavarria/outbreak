@@ -6,21 +6,16 @@ import { WORLD as W } from '../game/world';
 import { useStore } from '../store';
 import TrafficLayer from './TrafficLayer';
 
-type RGB = [number, number, number];
-const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const css = (c: RGB) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
-const INFECTED: RGB = [214, 24, 44];
-const DEAD: RGB = [58, 8, 20];
-const SHIELD: RGB = [70, 150, 255];
+import { countryColor, css, mix } from '../game/colors';
 
-interface Props {
+export interface MapProps {
   mode: 'play' | 'pick' | 'backdrop';
   allowed?: string[] | null;
   onPick?: (id: string) => void;
   tint?: boolean; // pantalla de evolucion: mapa rosado con rejilla
 }
 
-function MapView({ mode, allowed, onPick, tint }: Props) {
+function MapView({ mode, allowed, onPick, tint }: MapProps) {
   const version = useStore((s) => s.version);
   const game = useStore((s) => s.game);
   const layer = useStore((s) => s.layer);
@@ -101,13 +96,7 @@ function MapView({ mode, allowed, onPick, tint }: Props) {
       }
       return css(base);
     }
-    const c = game.countries[idx];
-    if (layer === 'response') return css(mix(mix(base, [50, 60, 70], 0.55), SHIELD, c.measures * 0.9));
-    const inf = c.i + c.d;
-    if (inf < 0.5) return css(base);
-    const f = inf / W.countries[idx].pop;
-    const t = Math.min(1, Math.pow(f, 0.3) * 1.2);
-    return css(mix(base, mix(INFECTED, DEAD, Math.pow(c.d / inf, 0.8)), t * 0.78));
+    return css(countryColor(idx, game, layer));
   };
 
   const k = cam.k;

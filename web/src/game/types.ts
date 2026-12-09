@@ -71,6 +71,12 @@ export interface CState {
   airClosed: boolean;
   seaClosed: boolean;
   landClosed: boolean;
+  airUntil: number; // dia en que toca reevaluar el cierre
+  seaUntil: number;
+  landUntil: number;
+  airCool: number; // dia hasta el que no vuelve a cerrar
+  seaCool: number;
+  landCool: number;
   first: number; // dia del primer caso (-1 si no hay)
 }
 
@@ -109,7 +115,7 @@ export interface Totals {
 }
 
 export interface GameState {
-  v: 2;
+  v: 3;
   seed: number; // estado del PRNG
   tick: number;
   startDate: number; // ms epoch

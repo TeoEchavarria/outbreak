@@ -241,3 +241,9 @@ h1, h2, h3, p { margin: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin: 8px 0; }
 .chip { background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; padding: 2px 9px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .chip.g { background: rgba(60, 170, 90, 0.35); } .chip.r { background: rgba(200, 40, 60, 0.4); } .chip.y { background: rgba(200, 150, 30, 0.35); } .chip.b { background: rgba(50, 130, 200, 0.4); }
+
+.mapwrap.globe { background: radial-gradient(ellipse at 50% 45%, #0a1a3a 0%, #01040b 75%); cursor: grab; touch-action: none; }
+.mapwrap.globe:active { cursor: grabbing; }
+.mapwrap.globe.pick { cursor: pointer; }
+.globe-canvas { position: absolute; inset: 0; }
+.layerbtn button { white-space: nowrap; }

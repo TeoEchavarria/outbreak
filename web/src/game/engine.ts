@@ -7,10 +7,10 @@ import type { World } from './world';
 export const DIFFICULTY: Record<Difficulty, { cure: number; detect: number; measures: number; points: number; score: number }> = {
   casual: { cure: 0.75, detect: 1.4, measures: 0.7, points: 0, score: 0.7 },
   normal: { cure: 1, detect: 1, measures: 1, points: 0, score: 1 },
-  brutal: { cure: 1.07, detect: 0.8, measures: 1.15, points: 0, score: 1.6 },
+  brutal: { cure: 1.3, detect: 0.75, measures: 1.3, points: 0, score: 1.6 },
 };
 
-const CURE_BASE_DAYS = 300;
+const CURE_BASE_DAYS = 215;
 const LETH_SCALE = 0.55; // ritmo de las muertes
 const BETA_SCALE = 0.33; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
 const AWARE_START = 0.04; // fraccion de capacidad cientifica alertada que inicia la investigacion
@@ -35,9 +35,10 @@ export function newGame(W: World, o: NewGameOptions): GameState {
   const countries: CState[] = W.countries.map((c) => ({
     s: c.pop, i: 0, d: 0, detected: false, measures: 0,
     airClosed: false, seaClosed: false, landClosed: false, first: -1,
+    airUntil: -1, seaUntil: -1, landUntil: -1, airCool: -1, seaCool: -1, landCool: -1,
   }));
   const g: GameState = {
-    v: 2,
+    v: 3,
     seed: o.seed ?? (Math.random() * 2 ** 32) | 0,
     tick: 0,
     startDate: o.startDate ?? Date.now(),
@@ -159,22 +160,48 @@ export function buy(g: GameState, id: string): boolean {
   return true;
 }
 
+/** Cierres temporales: se cierra un tiempo, se reevalua y se reabre si la crisis se calma (o por presion economica). */
 function closeBorders(g: GameState, W: World, a: number, ratio: number) {
   const c = g.countries[a], data = W.countries[a], D = g.params;
   const wealth = 0.3 + data.hc / 100;
-  if (!c.airClosed && c.measures > 0.25 && chance(g, 0.014 * wealth * D.measures)) {
-    c.airClosed = true;
-    if (data.pop > 8e6) log(g, 'airClosed', { c: data.id });
+  const tol = 0.6 + data.hc / 100; // los paises ricos sostienen cierres mas largos
+  const severe = ratio > 4e-4;
+  const dur = () => Math.round((35 + next(g) * 70) * tol);
+  const big = data.pop > 8e6;
+  // aire
+  if (!c.airClosed) {
+    if (g.tick >= c.airCool && c.measures > 0.25 && chance(g, 0.014 * wealth * D.measures)) {
+      c.airClosed = true; c.airUntil = g.tick + dur();
+      if (big) log(g, 'airClosed', { c: data.id });
+    }
+  } else if (g.tick >= c.airUntil) {
+    if (severe && chance(g, 0.5)) c.airUntil = g.tick + Math.round(15 + next(g) * 30);
+    else { c.airClosed = false; c.airCool = g.tick + 20; if (data.pop > 20e6) log(g, 'airOpened', { c: data.id }); }
   }
-  if (!c.seaClosed && !data.landlocked && c.measures > 0.35 && chance(g, 0.01 * wealth * D.measures)) {
-    c.seaClosed = true;
-    if (data.pop > 20e6) log(g, 'seaClosed', { c: data.id });
+  // mar
+  if (!data.landlocked) {
+    if (!c.seaClosed) {
+      if (g.tick >= c.seaCool && c.measures > 0.35 && chance(g, 0.01 * wealth * D.measures)) {
+        c.seaClosed = true; c.seaUntil = g.tick + dur();
+        if (data.pop > 20e6) log(g, 'seaClosed', { c: data.id });
+      }
+    } else if (g.tick >= c.seaUntil) {
+      if (severe && chance(g, 0.5)) c.seaUntil = g.tick + Math.round(15 + next(g) * 30);
+      else { c.seaClosed = false; c.seaCool = g.tick + 20; if (data.pop > 20e6) log(g, 'seaOpened', { c: data.id }); }
+    }
   }
-  if (!c.landClosed && data.borders.length > 0 && c.measures > 0.3 && chance(g, 0.012 * wealth * D.measures)) {
-    c.landClosed = true;
-    if (data.pop > 20e6) log(g, 'landClosed', { c: data.id });
+  // tierra
+  if (data.borders.length > 0) {
+    if (!c.landClosed) {
+      if (g.tick >= c.landCool && c.measures > 0.3 && chance(g, 0.012 * wealth * D.measures)) {
+        c.landClosed = true; c.landUntil = g.tick + dur();
+        if (data.pop > 20e6) log(g, 'landClosed', { c: data.id });
+      }
+    } else if (g.tick >= c.landUntil) {
+      if (severe && chance(g, 0.5)) c.landUntil = g.tick + Math.round(15 + next(g) * 30);
+      else { c.landClosed = false; c.landCool = g.tick + 20; if (data.pop > 20e6) log(g, 'landOpened', { c: data.id }); }
+    }
   }
-  void ratio;
 }
 
 /** Avanza un dia de simulacion. */
@@ -245,37 +272,43 @@ export function step(g: GameState, W: World): void {
   // --- propagacion entre paises ---
   const seeded: { to: number; from: number; kind: 'air' | 'sea' | 'land' }[] = [];
   const travel = 1 - 0.85 * vis; // los enfermos viajan menos
+  const leak = () => v.smuggle > 0 && next(g) < v.smuggle * 0.4;
   for (let a = 0; a < n; a++) {
     const A = cs[a];
     if (A.i < 1) continue;
     const f = A.i / (A.s + A.i);
-    const row = a * n;
+    const open = 1 - 0.55 * A.measures; // el miedo y los controles reducen los viajes aunque no haya cierre
     // aire
-    if (!A.airClosed || sp.ignoreAirClosed) {
-      const T = f * W.paxDay[a] * 0.03 * v.air * travel;
+    if (!A.airClosed || sp.ignoreAirClosed || leak()) {
+      const T = f * W.paxDay[a] * 0.03 * v.air * travel * open;
       if (T > 0) {
-        for (let b = 0; b < n; b++) {
-          const B = cs[b];
-          if (b === a || B.i >= 0.5 || B.d >= 0.5 || (B.airClosed && !sp.ignoreAirClosed) || B.s < 1) continue;
-          if (chance(g, 1 - Math.exp(-T * W.airShare[row + b]))) seeded.push({ to: b, from: a, kind: 'air' });
+        const R = W.airOut[a];
+        for (let k = 0; k < R.to.length; k++) {
+          const b = R.to[k], B = cs[b];
+          if (B.i >= 0.5 || B.d >= 0.5 || B.s < 1) continue;
+          if (B.airClosed && !sp.ignoreAirClosed && !leak()) continue;
+          if (chance(g, 1 - Math.exp(-T * R.sh[k]))) seeded.push({ to: b, from: a, kind: 'air' });
         }
       }
     }
     // mar
-    if (!A.seaClosed && W.seaDay[a] > 0) {
-      const T = f * W.seaDay[a] * 0.012 * v.sea * travel;
-      for (let b = 0; b < n; b++) {
-        const B = cs[b], sh = W.seaShare[row + b];
-        if (sh === 0 || B.i >= 0.5 || B.d >= 0.5 || B.seaClosed || B.s < 1) continue;
-        if (chance(g, 1 - Math.exp(-T * sh))) seeded.push({ to: b, from: a, kind: 'sea' });
+    if ((!A.seaClosed || leak()) && W.seaDay[a] > 0) {
+      const T = f * W.seaDay[a] * 0.012 * v.sea * travel * open;
+      const R = W.seaOut[a];
+      for (let k = 0; k < R.to.length; k++) {
+        const b = R.to[k], B = cs[b];
+        if (B.i >= 0.5 || B.d >= 0.5 || B.s < 1) continue;
+        if (B.seaClosed && !leak()) continue;
+        if (chance(g, 1 - Math.exp(-T * R.sh[k]))) seeded.push({ to: b, from: a, kind: 'sea' });
       }
     }
     // tierra
-    if (!A.landClosed) {
+    if (!A.landClosed || leak()) {
       for (const b of W.landNb[a]) {
         const B = cs[b];
-        if (B.i >= 0.5 || B.d >= 0.5 || B.landClosed || B.s < 1) continue;
-        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel))) seeded.push({ to: b, from: a, kind: 'land' });
+        if (B.i >= 0.5 || B.d >= 0.5 || B.s < 1) continue;
+        if (B.landClosed && !leak()) continue;
+        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel * open))) seeded.push({ to: b, from: a, kind: 'land' });
       }
     }
   }
@@ -332,7 +365,7 @@ export function step(g: GameState, W: World): void {
   }
 
   // --- ADN pasivo: el patogeno tambien genera puntos con el tiempo ---
-  g.dnaAcc = (g.dnaAcc ?? 0) + 0.07 + 0.009 * Math.min(40, t.infectedCountries);
+  g.dnaAcc = (g.dnaAcc ?? 0) + 0.05 + 0.006 * Math.min(40, t.infectedCountries);
   if (g.dnaAcc >= 1) { const w = Math.floor(g.dnaAcc); g.dnaAcc -= w; g.points += w; }
 
   // --- puntos de ADN (burbujas) ---

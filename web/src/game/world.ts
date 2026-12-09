@@ -2,6 +2,8 @@ import data from '../data/countries.json';
 import type { CountryData } from './types';
 import { affinities, traitsOf, type Traits } from './traits';
 
+export interface Route { to: Int32Array; sh: Float32Array }
+
 export interface World {
   countries: CountryData[];
   index: Map<string, number>;
@@ -9,8 +11,8 @@ export interface World {
   totalPop: number;
   capShare: Float64Array; // peso de capacidad de investigacion (PIB total) normalizado
   landNb: number[][];
-  airShare: Float32Array; // n*n, fila a -> probabilidad relativa de destino b
-  seaShare: Float32Array;
+  airOut: Route[]; // rutas aereas de cada pais (socios y su probabilidad relativa)
+  seaOut: Route[];
   paxDay: Float64Array; // pasajeros aereos por dia
   seaDay: Float64Array;
   climate: Float64Array; // estres climatico 0..1 (calor o frio)
@@ -38,25 +40,35 @@ export function buildWorld(countries: CountryData[]): World {
   const capSum = cap.reduce((a, b) => a + b, 0);
   const capShare = Float64Array.from(cap, (v) => v / capSum);
   const landNb = countries.map((c) => c.borders.map((b) => index.get(b)).filter((x): x is number => x !== undefined));
-  const airShare = new Float32Array(n * n);
-  const seaShare = new Float32Array(n * n);
-  for (let a = 0; a < n; a++) {
-    let airSum = 0, seaSum = 0;
-    for (let b = 0; b < n; b++) {
-      if (a === b) continue;
-      airSum += countries[b].air;
-      if (!countries[b].landlocked && !countries[a].landlocked) {
-        const w = Math.sqrt(countries[b].pop) * Math.exp(-haversine(countries[a], countries[b]) / 2500);
-        seaShare[a * n + b] = w;
-        seaSum += w;
-      }
+  // --- red de rutas: cada pais solo conecta con unos cuantos socios (gravedad + distancia + region) ---
+  const dist: Float32Array[] = countries.map((ca) => Float32Array.from(countries, (cb) => haversine(ca, cb)));
+  const airW = (a: number, b: number) => {
+    const A = countries[a], B = countries[b];
+    const regionBonus = A.sub === B.sub ? 2.4 : A.region === B.region ? 1.5 : 1;
+    return Math.sqrt(Math.max(A.air, 5e4) * Math.max(B.air, 5e4)) * Math.exp(-dist[a][b] / 6500) * regionBonus;
+  };
+  const seaW = (a: number, b: number) => {
+    const A = countries[a], B = countries[b];
+    if (A.landlocked || B.landlocked) return 0;
+    const regionBonus = A.sub === B.sub ? 2 : A.region === B.region ? 1.3 : 1;
+    return Math.pow(A.pop * B.pop, 0.25) * Math.exp(-dist[a][b] / 2400) * regionBonus;
+  };
+  const buildRoutes = (weight: (a: number, b: number) => number, kOf: (a: number) => number): Route[] => {
+    const adj: Map<number, number>[] = Array.from({ length: n }, () => new Map());
+    for (let a = 0; a < n; a++) {
+      const cand: [number, number][] = [];
+      for (let b = 0; b < n; b++) if (b !== a) { const wt = weight(a, b); if (wt > 0) cand.push([b, wt]); }
+      cand.sort((x, y) => y[1] - x[1]);
+      for (const [b, wt] of cand.slice(0, kOf(a))) { adj[a].set(b, wt); adj[b].set(a, wt); } // rutas de ida y vuelta
     }
-    for (let b = 0; b < n; b++) {
-      if (a === b) continue;
-      airShare[a * n + b] = countries[b].air / airSum;
-      if (seaSum > 0) seaShare[a * n + b] /= seaSum;
-    }
-  }
+    return adj.map((m) => {
+      const ents = [...m.entries()];
+      const sum = ents.reduce((s2, e) => s2 + e[1], 0) || 1;
+      return { to: Int32Array.from(ents, (e) => e[0]), sh: Float32Array.from(ents, (e) => e[1] / sum) };
+    });
+  };
+  const airOut = buildRoutes(airW, (a) => Math.max(3, Math.min(26, Math.round(3 + 4 * Math.log10(Math.max(1, countries[a].air / 2e5))))));
+  const seaOut = buildRoutes(seaW, (a) => (countries[a].landlocked ? 0 : Math.max(2, Math.min(9, Math.round(2 + 2 * Math.log10(Math.max(1, countries[a].air / 1e6)))))));
   const paxDay = Float64Array.from(countries, (c) => c.air / 365);
   const seaDay = Float64Array.from(countries, (c) => (c.landlocked ? 0 : (c.air / 365) * 0.5));
   const climate = new Float64Array(n);
@@ -82,7 +94,7 @@ export function buildWorld(countries: CountryData[]): World {
     densF[i] = (0.6 + 0.8 * x) * (0.85 + 0.3 * (c.urban / 100)) * (traits[i].social === 'social' ? 1.15 : traits[i].social === 'reserved' ? 0.82 : 1);
     hcLeth[i] = 1.5 - (c.hc / 100) * 0.9;
   });
-  return { countries, index, n, totalPop, capShare, landNb, airShare, seaShare, paxDay, seaDay, climate, hot, densF, hcLeth, kind, aff, detMul, traits };
+  return { countries, index, n, totalPop, capShare, landNb, airOut, seaOut, paxDay, seaDay, climate, hot, densF, hcLeth, kind, aff, detMul, traits };
 }
 
 export const WORLD: World = buildWorld((data as { countries: CountryData[] }).countries);
