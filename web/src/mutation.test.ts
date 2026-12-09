@@ -58,3 +58,19 @@ describe('estelas de aviones', () => {
     expect(tr.trails.length).toBe(0);
   });
 });
+
+import { sanitizeTelemetry } from '../server/validate.mjs';
+import { buildTelemetry } from './telemetry';
+describe('telemetria de partida', () => {
+  it('no incluye nombre ni texto libre y la lista blanca descarta basura', () => {
+    const g = mk(); g.name = 'Persona Real';
+    const t = buildTelemetry(g, 2, 'es');
+    expect(JSON.stringify(t)).not.toContain('Persona Real');
+    const s = sanitizeTelemetry({ ...t, genes: ['air1', '<script>', 'x'.repeat(40)], extra: 'no', flags: { ok: 1, 'bad key!': 2 } })!;
+    expect(s.genes).toEqual(['air1']);
+    expect(s).not.toHaveProperty('extra');
+    expect(s.flags).toEqual({ ok: 1 });
+    expect(sanitizeTelemetry({ v: 2 })).toBeNull();
+    expect((s.curve as unknown[]).length).toBeLessThanOrEqual(60);
+  });
+});

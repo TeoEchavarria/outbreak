@@ -33,9 +33,9 @@ export async function beginRun() {
   try { const r = await fetch(URL_BASE + '/nonce'); if (r.ok) nonce = (await r.json()) as typeof nonce; } catch { nonce = null; }
 }
 
-export async function submitRun(r: { name: string; score: number; stars: number; won: boolean; level: number; days?: number }) {
+export async function submitRun(r: { name: string; score: number; stars: number; won: boolean; level: number; days?: number }, tel?: unknown) {
   if (!URL_BASE || !nonce) return;
-  try { await fetch(URL_BASE + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: playerId(), ...r, ...nonce, h: humanEvents }) }); } catch { /* sin red: se ignora */ }
+  try { await fetch(URL_BASE + '/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: playerId(), ...r, ...nonce, h: humanEvents, tel }) }); } catch { /* sin red: se ignora */ }
   nonce = null;
 }
 

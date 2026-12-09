@@ -57,3 +57,21 @@ export function validateFeedback(f, { secret, now = Date.now() }) {
   if (!(Number(f.h) >= 1)) return 'sin-humano';
   return null;
 }
+
+const SAFE_ID = /^[a-z0-9_]{1,24}$/;
+const num = (x, lo, hi) => { const n = Number(x); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : 0; };
+const ids = (a, max) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && SAFE_ID.test(x)).slice(0, max) : []);
+/** Lista blanca y topes de la telemetria de partida: solo numeros e ids conocidos, nunca texto libre. Devuelve null si no es valida. */
+export function sanitizeTelemetry(t) {
+  if (!t || typeof t !== 'object' || t.v !== 1) return null;
+  const flags = {};
+  if (t.flags && typeof t.flags === 'object') for (const k of Object.keys(t.flags).slice(0, 40)) if (SAFE_ID.test(k)) flags[k] = num(t.flags[k], 0, 1e6);
+  const curve = Array.isArray(t.curve) ? t.curve.slice(0, 60).map((p) => (Array.isArray(p) ? [num(p[0], 0, 1e5), num(p[1], 0, 100), num(p[2], 0, 100), num(p[3], 0, 100)] : [0, 0, 0, 0])) : [];
+  return {
+    level: num(t.level, 0, 1e5), mode: String(t.mode ?? '').slice(0, 24), diff: ['casual', 'normal', 'brutal'].includes(t.diff) ? t.diff : 'normal', start: String(t.start ?? '').slice(0, 8),
+    won: !!t.won, reason: String(t.reason ?? '').slice(0, 16), days: num(t.days, 0, 1e5), score: num(t.score, 0, 250000), stars: num(t.stars, 0, 3), cure: num(t.cure, 0, 100), aware: num(t.aware, 0, 10),
+    infPct: num(t.infPct, 0, 100), deadPct: num(t.deadPct, 0, 100), infCountries: num(t.infCountries, 0, 300),
+    genes: ids(t.genes, 80), mutated: ids(t.mutated, 40), involutions: num(t.involutions, 0, 100), dnaLeft: num(t.dnaLeft, 0, 1e5), dnaPassive: num(t.dnaPassive, 0, 1e5),
+    flags, curve, lang: t.lang === 'en' ? 'en' : 'es',
+  };
+}

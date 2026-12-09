@@ -22,3 +22,6 @@
 - README con capturas; vercel.json, robots.txt, validación anti-bots del ranking; desplegado en Vercel (proyecto outbreak-2026, equipo teoechavarrias): https://outbreak-2026.vercel.app con Firewall (Bot Protection=challenge, AI Bots=deny, rate limit 300/min/IP).
 - Ranking como funciones serverless de Vercel (web/api), esquema `players` en la BD `outbreak` del mismo clúster que memo.
 - Botón GitHub + comentarios rápidos (modal con carita/categoría/texto; honeypot, nonce, mínimo 3 s; api/feedback.mjs), Vercel BotID (api/_guard.mjs + initBotId), validateFeedback con tests.
+
+## Telemetría de partidas (2026-12-09)
+Al terminar una partida (no laboratorio) el cliente envía, dentro del POST `/api/run` (mismo nonce, BotID y humano que el ranking), un resumen anónimo: modo, dificultad, país inicial, victoria/motivo, días, puntaje, % infectados/muertos, cura, genes y mutaciones, ADN sobrante, hitos y curva (≤40 puntos). Sin nombre, IP ni texto libre; `sanitizeTelemetry` aplica lista blanca y topes. Se guarda en la colección `runs`. Resumen: `MONGODB_URI=... node scripts/telemetry_report.mjs`. Solo funciona con servidor de ranking desplegado.

@@ -9,3 +9,4 @@ export function validateRun(r: unknown, ctx: { secret: string; now?: number; use
 export const FEEDBACK_CATEGORIES: string[];
 export const MIN_FEEDBACK_SECONDS: number;
 export function validateFeedback(f: unknown, ctx: { secret: string; now?: number }): string | null;
+export function sanitizeTelemetry(t: unknown): Record<string, unknown> | null;
