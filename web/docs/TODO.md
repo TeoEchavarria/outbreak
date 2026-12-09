@@ -49,3 +49,8 @@
 - [x] Modos especiales: P0 por modo (kit raíz no completo), herencia ≤2 rasgos, pesos ω/ψ en computeStats, TypeScreen muestra P0 y kit. Tests en modes.test.ts.
 - [ ] Balance especiales con bots (`sim_special`): neural 2–5/8, shadow 0–4/8 (bot limitado: se autoextingue), xeno 0/8 solo estándar vs 6–7/8 con genes; necro/simia ganables. Documentado en BALANCE.md; falta un bot adaptativo.
 - [x] docs/MATH.md consolidado.
+
+## Despliegue
+- [x] Vercel: proyecto outbreak-2026 (root web, auto-deploy desde master), protección de despliegue desactivada (público).
+- [x] Anti-bots: firewall + robots.txt + cabeceras/CSP + validación del ranking (nonce firmado, tiempo mínimo, eventos humanos, tasa).
+- [ ] BotID/Turnstile en el endpoint del ranking cuando se despliegue el servidor.

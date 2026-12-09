@@ -13,3 +13,4 @@
 - Campaña progresiva bloqueada (visible), L_min (balance.ts terminalPressure), tests economy.test.ts ampliados.
 - sim_matrix.ts, ajustes de dificultad/tipos, mecánica de Reconocimiento (información exacta vs aproximada).
 - Sigmoide de ADN, modes.ts (P0, herencia, pesos), base de resistencias para modos especiales, docs/MATH.md.
+- README con capturas; vercel.json, robots.txt, validación anti-bots del ranking; desplegado en Vercel (proyecto outbreak-2026, equipo teoechavarrias): https://outbreak-2026.vercel.app con Firewall (Bot Protection=challenge, AI Bots=deny, rate limit 300/min/IP).

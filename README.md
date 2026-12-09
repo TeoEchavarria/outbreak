@@ -3,7 +3,7 @@
 > 🦠 **Plague Inc.-inspired game** · **pandemic simulator** · evolve a pathogen, earn **DNA**, beat the **Cure**.
 > Runs 100 % in the browser (React 19 + TypeScript + Vite). Real 2025 country data, a **progressive campaign**, **special plague types**, flat map **and** globe.
 
-**▶ Play online:** _PLAY_URL_
+**▶ Play online:** [outbreak-2026.vercel.app](https://outbreak-2026.vercel.app)
 
 *Fork of [ptwu/outbreak](https://github.com/ptwu/outbreak) (CS 3110 final project, OCaml, 2020), rewritten for the web.*
 **Not affiliated with Ndemic Creations or Plague Inc.** "Plague Inc." is their trademark; this is an independent fan-made tribute that uses **no assets, names or code** from the original game.
