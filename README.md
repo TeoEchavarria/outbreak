@@ -1,66 +1,69 @@
 # Outbreak 2026 — a **Plague Inc.-style** pandemic simulator for the web
 
-> 🦠 **Plague Inc. clone / Plague Inc.-inspired game** · **pandemic simulator** · **evolve a pathogen**, earn **DNA points**, beat the **Cure**.
-> Runs 100 % in the browser (React 19 + TypeScript + Vite). Real 2025 country data. 13-level campaign, **special plague types**, flat map **and** globe.
+> 🦠 **Plague Inc.-inspired game** · **pandemic simulator** · evolve a pathogen, earn **DNA**, beat the **Cure**.
+> Runs 100 % in the browser (React 19 + TypeScript + Vite). Real 2025 country data, a **progressive campaign**, **special plague types**, flat map **and** globe.
+
+**▶ Play online:** _PLAY_URL_
 
 *Fork of [ptwu/outbreak](https://github.com/ptwu/outbreak) (CS 3110 final project, OCaml, 2020), rewritten for the web.*
-**Not affiliated with Ndemic Creations or Plague Inc.** "Plague Inc." is their trademark; this project is an independent fan-made tribute that uses **no assets, names or code** from the original game.
+**Not affiliated with Ndemic Creations or Plague Inc.** "Plague Inc." is their trademark; this is an independent fan-made tribute that uses **no assets, names or code** from the original game.
 
-**Español:** simulador de pandemias estilo **Plague Inc.** que corre en el navegador, con datos reales de 2025, campaña de 13 niveles, tipos de patógeno especiales y mapa plano o globo. Abierto a colaboraciones.
+**Español:** simulador de pandemias estilo *Plague Inc.* que corre en el navegador: datos reales de 2025, campaña progresiva (ganas el capítulo N para jugar el N+1) con capítulos infinitos generados, plagas especiales, eventos mundiales con tarjetas y mapa plano o globo.
 
-## ▶ Play it
+![Infection map](web/docs/img/map-infection.jpg)
+
+## Screenshots
+| | |
+|---|---|
+| ![Campaign](web/docs/img/campaign.jpg) **Progressive campaign** — one chapter card; win chapter N to unlock N+1 | ![Gene tree](web/docs/img/evolution.jpg) **Gene tree** — green owned · gold affordable · grey need DNA, with a "what you lack" diagnosis |
+| ![Globe](web/docs/img/globe.jpg) **Globe mode** — same infection/death colouring, DNA-bubble finder on the rim | ![Response layer](web/docs/img/layers.jpg) **Layers** — infection · response · wealth; blocked countries are grey |
+| ![Special types](web/docs/img/special-types.jpg) **Special types** — start DNA (P0) and basic kit are shown before you choose | ![World event cards](web/docs/img/cards-event.jpg) **World events** — pick 1 of 3 cards; never a pure advantage |
+
+## ▶ Run it locally
 ```bash
 cd web
 npm install
 npm run dev          # http://127.0.0.1:5173
 npm run build        # static site in web/dist
-npx vitest run       # engine tests
+npx vitest run       # ~120 tests (engine, economy, campaign, modes, anti-bot)
 ```
 
-## 🔑 Plague Inc. keywords → what they are here
-| Plague Inc. concept | In Outbreak 2026 |
-|---|---|
-| **DNA sources** | Red bubbles (worth more as severity grows), blue cure bubbles (with the *catalytic switch* gene), passive DNA (also from infecting and killing), milestone achievements and colonies/lairs. With auto-collect the bubbles still appear on the map and burst by themselves. |
-| **DNA points** | Click DNA bubbles on the map, plus passive DNA and milestone achievements. You start with **0 DNA**, and DNA flows on a **logarithmic curve**: plenty early, ever slower later. **You cannot buy everything** (~25 genes per game), so choices matter. |
-| **Evolve** (Transmission / Symptoms / Abilities) | ~135 genes in honeycomb clusters that **reveal progressively**: you only see the base genes and the ones your purchases unlock. Some genes are **forks** (buying one locks its siblings), and you can **devolve** a gene for a 75 % refund. **Double-click** to buy. The game **pauses** while you decide. |
-| **Cure** | Global research that starts when rich countries detect you; slowed by *Drug resistance* and *Genetic hardening*. **Blue cure planes** fly to infected countries and drop **blue cure bubbles**: pop them to delay the research (leave them and the cure speeds up). |
-| **Severity / Lethality / Infectivity** | Visibility, daily death rate and spread. Symptoms make countries detect you. |
-| **Airports, seaports, borders** | ✈ / ⚓ icons. Each country only has routes to a few partners (Africa mostly links to Africa, Europe and the Middle East). Countries **close and later reopen** airports, ports and borders as the crisis evolves. **Planes and ships animate on the map and on a rotating globe: white = healthy, red = infected.** |
-| **Plague types** | Virus, Bacteria, Fungus, Parasite + **special types** (see below). |
-| **Difficulty** | Casual / Normal / Brutal. |
-| **Map colors** | The base color shows each country's **climate** (hot-humid, temperate, arid, cold); extra layers show infection, health measures and wealth. A subtle legend explains it. All 199 countries are playable, including tiny islands (drawn as markers). |
-| **Country traits** | Every country has a personality: rich/poor, cold/temperate/humid/arid, sociable/reserved, rural/urban. Genes work differently in each. |
-| **Campaign** | 13 levels with objectives (infect N countries, % infected, % dead, extinction) and 3 stars. Everything is unlocked. |
+## 🎮 How it plays
+- **DNA economy on an S-curve (sigmoid).** Passive DNA follows `P(t) = P0 + (C − P0)/(1 + e^{−k(t−t0)})`: slow start so you can read the map, a **busy mid-game** where income peaks, and a plateau at the end where almost no new DNA arrives. A reserve cap and **stepped gene costs** (each gene in a family costs more) mean **you cannot buy everything** (~25 genes per game).
+- **A game lasts ~17–20 min at 1×** on Normal; speeds are 1× / 1.5× / 1.75× (never under ~10 min).
+- **Cure race.** Research starts when countries detect you and shows banners at **25 / 50 / 75 %**. Without enough lethality when the cure is advanced, governments push research harder (*terminal pressure*). Blue cure bubbles are never auto-collected for free points.
+- **Strategy and information.** Symptoms feed transmission (with combos); air/sea/land jumps **decay per focus** so spread is never exponential; **Recon** (5 DNA, 30 days) reveals exact cure %, ETA and per-country measures — without it you only see approximations. **Surge / Latency** pulses trade one axis for another with exponential decay.
+- **World events and 3-card decisions.** News events boost or hurt qualities you actually own (festivals → contact, bird migration → vectors, cold/heat waves…). At three milestones you choose 1 of 3 cards; each is a trade-off or a pure penalty, enforced by `validateCard`.
+- **World intelligence.** Counters for uninfected / active / collapsed countries (click to jump); collapsed countries get a dashed border.
+- **Progressive campaign.** Chapters 1–8 are hand-made with their own modifiers; **chapter 9+ are generated deterministically** (rotating threats, rising difficulty `Z_k`, shrinking set of winning builds). Everything locks behind **winning the previous chapter**.
+- **Score.** `Base × difficulty × chapter × par × cure margin × gene efficiency` (a loss scores 0); ranking = best score per chapter + stars. Scores were reset when this system arrived.
+- **Plague types.** Virus, Bacteria, Fungus, Parasite + **special types**: Neural Worm, Necro Virus, Simian Flu, Shadow Plague, Alien Crystal (original names, loosely inspired by Plague Inc.'s specials). Each has its **own abilities** (`H_m`), a start-DNA budget **P0** that cannot buy the whole basic kit, at most **2 inherited traits** from the general abilities, and its own **weights for symptoms and transmission routes**.
+- **Sound** is generated in the browser: calm pads that build tension as the game advances, plus distinct sounds for spawned, collected and passive DNA.
+- **Lab** (Play → Lab): sandbox with every gene bought and sliders for infection, deaths, cure and more.
+- **No scrolling anywhere**; layers (map < traffic < dock < inspector < modals) never overlap.
 
-### Special plague types (original names, loosely inspired by Plague Inc.'s specials)
-Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, Shadow Plague, Alien Crystal (≈ *Xenolith*). Each one has its **own gene tree** (12-13 genes, extra tab in Evolution) and **active abilities** you arm and aim at a country on the map: *Trojan plane*, *Horde* / *Reanimate*, *Create colony* / *Travel*, *Vampire flight* / *Blood rage* / *Lair*, *Meteor* / *Crystal alignment* / *Shatter*. See `web/src/game/special_upgrades.ts` and `abilities.ts`.
+## 🧪 Bots, balance and docs
+Balance is tuned with bots, not guesses: `npx vite-node scripts/sim_pace.ts` (pace and DNA income per phase), `sim_matrix.ts` (9 pathogens × 3 difficulties × 4 strategies), `sim_levels.ts`, `sim_special.ts`, `sim_infinite.ts`. They are non-adaptive, so results are lower bounds — **not validated with human players**.
+Design docs live in [`web/docs/`](web/docs): [SPEC](web/docs/SPEC.md) · [MATH](web/docs/MATH.md) (LaTeX) · [BALANCE](web/docs/BALANCE.md) · [RESEARCH](web/docs/RESEARCH.md) (with verified / unverified flags) · [TODO](web/docs/TODO.md) · [CHANGELOG](web/docs/CHANGELOG.md).
 
-## 🔊 Sound, lab and layout
-- **Sound** is generated in the browser (no audio files): soft ambient chord pads plus a gentle chime for every DNA point (passive, bubble or achievement). Toggle with 🔊 or the `M` key.
-- **Lab** (Play → Lab): a sandbox with every gene bought and sliders for infection, deaths, cure, alerted countries, measures, closures, DNA and day, plus buttons to spawn bubbles, cure planes and news. Great for checking visuals.
-- **Gene tree**: one dense honeycomb per tab; a gene needs only ONE of its listed requirements, so there are several paths to the same gene.
-- **Find your DNA bubbles**: bubbles outside the visible map are flagged with arrows on the edge (click to jump to them).
-- **No scrolling anywhere**: screens and dialogs scale to fit; the gene tree resizes its hexagons to fit its area.
+## 🌐 Deploy and bot protection
+The game is a static site (`web/`, build `npm run build`, output `dist`, config in [`web/vercel.json`](web/vercel.json)). Anti-bot layers: Vercel Firewall (Bot Protection / challenge), `robots.txt` blocking known AI crawlers and scrapers (only stops bots that obey it), security headers + CSP, and for the optional ranking server ([`web/server/`](web/server), MongoDB, `MONGODB_URI` and `RANKING_SECRET` **only as environment variables**): signed one-time nonces, minimum real play time, proof of trusted (human) input events, per-IP rate limits and score caps. Without `VITE_RANKING_URL` the ranking is local only.
 
-## 🧪 What is verified and what is an approximation
-- Population, GDP, health spending, urbanization and air traffic come from the World Bank (latest available, population 2025); borders and flags from `mledoze/countries`; map from Natural Earth (`world-atlas`). See `web/scripts/build_data.py`.
-- Game rules are **our own simplification**, tuned with bots (`web/scripts/sim_pace.ts`, `sim_levels.ts`) so a normal game takes roughly 12–15 minutes at 1×. They do **not** predict anything real.
-- The Plague Inc. community wiki ([plagueinc.wiki.gg](https://plagueinc.wiki.gg)) documents the original's genes and special plagues. We used it only for ideas (e.g. *Air* genes helping in arid countries, *Water* genes in humid ones). Its pages carry an "may be outdated" notice, and the `DNA_Point` page was unavailable when we checked, so **the exact DNA rules of the original were not confirmed**.
+## 🧾 What is verified and what is an approximation
+- Population, GDP, health spending, urbanization and air traffic come from the World Bank (population 2025); borders and flags from `mledoze/countries`; map from Natural Earth (`world-atlas`). See `web/scripts/build_data.py`.
+- Game rules are **our own simplification** and do **not** predict anything real.
+- The Plague Inc. community wiki was used only for ideas. Its exact DNA rules were **not** confirmed; see `web/docs/RESEARCH.md`.
 
-## 🙋 Help wanted (great first contributions)
-1. **Balance of the special trees** — `web/scripts/sim_special.ts` compares a human-like bot with and without special genes/abilities. Today the **Necro Virus, Simian Flu and Shadow Plague** benefit from them, but the **Neural Worm and Alien Crystal** still do worse than the standard tree (see the script's table). Great place to help.
-2. **Depth of the special trees** — the genes and abilities exist but are lightly tuned (no bot plays them yet). Add bots to `scripts/`, more genes, ability animations on the map, and a distinct win condition per special (e.g. Xenolith-style terraforming). Use **original names and art**.
-3. **Special-plague mechanics beyond abilities**: zombie decay, ape intelligence, vampire health, human responses.
-3. **DNA economy**: verify against the original and tune passive DNA / achievements / gene costs.
-4. **Country data**: add small countries missing from the 110 m map, or a higher-resolution map.
-5. **Globe mode polish** — a Google-Earth-style globe exists (drag to rotate, wheel to zoom, double-click to centre); needs GPU/perf tuning, pinch-zoom and nicer lighting.
-6. **Touch / mobile UX**, accessibility, sound, translations (ES/EN today).
-7. More tests and balance runs.
+## 🙋 Help wanted
+1. An **adaptive bot** or human playtests for Brutal and the special types (Neural Worm and Shadow Plague are still hard for the bots).
+2. Special-plague mechanics beyond abilities (zombie decay, ape intelligence, vampire health, human responses) with **original names and art**.
+3. Deploying the optional ranking server and adding Vercel BotID/Turnstile on its endpoint.
+4. Country data, higher-resolution map, touch/mobile UX, accessibility and more translations (ES/EN today).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests welcome.
 
 ## 📁 Layout
-- `web/` — the new game (`src/game/` engine, data, levels, upgrades, traffic; `src/components/` UI).
+- `web/` — the new game (`src/game/` engine, `src/components/` UI, `scripts/` bots, `server/` ranking, `docs/` design docs).
 - `src/`, `webapp/`, `Makefile` — the original OCaml + React 2020 version, kept as legacy.
 
 ---

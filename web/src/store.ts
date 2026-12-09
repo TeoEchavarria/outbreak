@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
 import { buy, castAbility, castIntel, castPulse, chooseCard, collectBubble, devolve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
-import { submitRun } from './ranking';
+import { beginRun, submitRun } from './ranking';
 import { levelById, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
 import { WORLD as W } from './game/world';
@@ -143,6 +143,7 @@ export const useStore = create<Store>((set, get) => ({
   pickStart: (startId) => {
     const { setup } = get();
     if (!setup) return;
+    void beginRun(); // nonce firmado del ranking (anti-bots)
     const opts: NewGameOptions = {
       name: setup.name, startId, difficulty: setup.difficulty, autoCollect: setup.autoCollect,
       level: setup.level || undefined, pathogen: setup.pathogen,
@@ -240,7 +241,7 @@ function onFinish(g: GameState, set: (p: Partial<Store>) => void, get: () => Sto
     progress.best![g.level] = Math.max(progress.best![g.level] ?? 0, g.score);
     write(PROG_KEY, progress);
   }
-  void submitRun({ name: g.name, score: g.score, stars: earned, won: g.status === 'won', level: g.level });
+  void submitRun({ name: g.name, score: g.score, stars: earned, won: g.status === 'won', level: g.level, days: g.tick });
   set({ best, progress, newRecord: g.score > prevTop && g.score > 0, earnedStars: earned, speed: 0 });
 }
 
