@@ -4,3 +4,4 @@
 - Pendiente: arreglar 2 tests que ponían puntos ≥ techo; calibrar duración 17–20 min a 1×.
 - Visual: eliminados blobs/puntos; relleno por país (granate apagado, nunca negro) + fronteras; globo igual; bloqueados en gris; anillo de burbuja por capa; marcadores de borde en el globo con clic para girar.
 - Árbol: hiveLayout con familias relacionadas/no relacionadas (hueco), OR ilógicos revertidos (sneeze, sweating, cargo), pestaña special fusionada, colores de estado y leyenda; hive.test actualizado.
+- Audio: tensión (acordes tensos, latido grave, filtro, swell más corto) alimentada por cura/infección/tiempo; SFX nuevos: spawn (ting aéreo), recogida (blup grave), pasivo (tic-toc).

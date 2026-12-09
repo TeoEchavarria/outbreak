@@ -1,5 +1,5 @@
 /** Sonido generado con WebAudio (sin archivos): ambiente de fondo suave y tonos delicados al ganar ADN. */
-export type Sfx = 'passive' | 'bonus' | 'bubble' | 'cure' | 'buy' | 'error' | 'alert';
+export type Sfx = 'passive' | 'spawn' | 'bonus' | 'bubble' | 'cure' | 'buy' | 'error' | 'alert';
 
 type AC = typeof AudioContext;
 const KEY = 'outbreak:audio';
@@ -13,6 +13,7 @@ let enabled = true;
 let musicStarted = false;
 let noteTimer: ReturnType<typeof setTimeout> | null = null;
 let lastPassive = 0;
+let lastSpawn = 0;
 
 const PENTA = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25]; // A menor pentatonica
 
@@ -54,9 +55,35 @@ const CHORDS: number[][] = [
   [196, 246.94, 293.66, 392],
 ];
 
+// Acordes tensos (menor con segunda menor, disminuido, tritono) que sustituyen a los calmados al subir la tension
+const TENSE: number[][] = [
+  [220, 261.63, 311.13, 329.63],
+  [174.61, 207.65, 261.63, 369.99],
+  [196, 233.08, 277.18, 349.23],
+  [164.81, 220, 261.63, 311.13],
+];
+let tension = 0;
+let beatTimer: ReturnType<typeof setTimeout> | null = null;
+/** 0 = calma (inicio) ... 1 = maxima tension (cura cerca / mundo infectado). */
+export function setTension(t: number) { tension = Math.max(0, Math.min(1, t)); if (tension > 0.35) startBeat(); }
+export const getTension = () => tension;
+function startBeat() {
+  if (beatTimer) return;
+  const beat = () => {
+    if (ctx && musicGain && enabled && ctx.state === 'running' && tension > 0.35) {
+      const c = ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.25);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 + 0.1 * tension, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.35);
+    }
+    beatTimer = setTimeout(beat, 1500 - 900 * tension);
+  };
+  beat();
+}
+
 function pad(freqs: number[], dur: number) {
   const c = ctx!, t = c.currentTime;
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.3;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100 + 1400 * tension; lp.Q.value = 0.3;
   lp.connect(musicGain!); if (reverb) lp.connect(reverb);
   for (const f of freqs) {
     for (const [type, det, vol] of [['sine', -3, 0.036], ['triangle', 4, 0.009]] as [OscillatorType, number, number][]) {
@@ -78,12 +105,12 @@ function startMusic() {
   let step = 0;
   const swell = () => {
     if (ctx && musicGain && enabled && ctx.state === 'running') {
-      pad(CHORDS[step % CHORDS.length], 13);
+      pad((Math.random() < tension ? TENSE : CHORDS)[step % CHORDS.length], 13 - 4 * tension);
       step++;
       // una nota suelta de campana, rara y suave, sobre el acorde
       if (Math.random() < 0.6) setTimeout(() => { if (ctx && enabled && ctx.state === 'running' && musicGain) bell(PENTA[2 + Math.floor(Math.random() * 6)], 0.035, 3.2, musicGain, true); }, 2500 + Math.random() * 4000);
     }
-    noteTimer = setTimeout(swell, 8500);
+    noteTimer = setTimeout(swell, 8500 - 4200 * tension);
   };
   swell();
 }
@@ -135,12 +162,17 @@ export function sfx(kind: Sfx, n = 1) {
     case 'passive': { // "plin-plin" suave y claro por cada punto pasivo (limitado para que no sature a alta velocidad)
       if (now - lastPassive < 250) return;
       lastPassive = now;
-      const hi = Math.random() < 0.5 ? 1174.66 : 1046.5;
-      bell(hi, 0.075, 1.0, sfxGain, true);
-      setTimeout(() => ctx && bell(hi * 1.335, 0.05, 1.2, sfxGain!, true), 95);
+      // pasivo: dos "tic-toc" secos y bajos, nada que ver con la campana de recoger
+      const lo = Math.random() < 0.5 ? 392 : 349.23;
+      bell(lo, 0.06, 0.28, sfxGain, false);
+      setTimeout(() => ctx && bell(lo * 1.5, 0.04, 0.3, sfxGain!, false), 110);
       break;
     }
-    case 'bubble': sweep(520, 880, 0.07, 0.16); bell(880 + Math.min(n, 6) * 40, 0.04, 0.9, sfxGain, true); break;
+    case 'bubble': sweep(240, 560, 0.09, 0.14); setTimeout(() => ctx && sweep(420, 900, 0.07, 0.12), 60); bell(660 + Math.min(n, 6) * 30, 0.05, 0.5, sfxGain, false); break; // "blup" grave al reventar
+    case 'spawn': { // aparece una burbuja: "ting" aereo y corto, muy suave
+      if (now - lastSpawn < 400) return;
+      lastSpawn = now; bell(1760, 0.028, 0.45, sfxGain, true); break;
+    }
     case 'bonus': bell(659.25, 0.07, 1.4, sfxGain, true); setTimeout(() => ctx && bell(987.77, 0.06, 1.8, sfxGain!, true), 140); break;
     case 'cure': sweep(700, 300, 0.08, 0.4); break;
     case 'buy': bell(392, 0.07, 1.2, sfxGain, true); setTimeout(() => ctx && bell(587.33, 0.06, 1.4, sfxGain!, true), 90); break;
@@ -149,7 +181,7 @@ export function sfx(kind: Sfx, n = 1) {
   }
 }
 
-export function stopAll() { if (noteTimer) clearTimeout(noteTimer); }
+export function stopAll() { if (noteTimer) clearTimeout(noteTimer); if (beatTimer) { clearTimeout(beatTimer); beatTimer = null; } }
 
 /** Solo para depurar: analizador conectado a la salida. */
 export function debugAnalyser(): AnalyserNode | null {

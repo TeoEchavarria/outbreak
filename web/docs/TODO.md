@@ -18,4 +18,4 @@
 - [x] Árbol: familias lógicas con huecos entre no relacionadas, pestaña especial fusionada en Habilidades, colores comprado (verde)/costeable (dorado)/falta ADN (gris) + leyenda
 - [x] Burbujas: anillo mayor con contraste por capa (blanco/magenta/amarillo) y buscador en el borde del globo
 ## Audio
-- [ ] Música con tensión progresiva; SFX distintos (spawn / recogida / pasivo)
+- [x] Música con tensión progresiva (setTension: acordes tensos, latido, tempo) y SFX distintos (spawn / recogida / pasivo)
