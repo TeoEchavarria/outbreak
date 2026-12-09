@@ -151,7 +151,7 @@ h1, h2, h3, p { margin: 0; }
 .stack { height: 7px; display: flex; border-radius: 4px; overflow: hidden; margin: 0 8px 8px; background: rgba(255, 255, 255, 0.12); }
 .stack i { display: block; height: 100%; } .stack .h { background: #5fd06c; } .stack .i { background: #ff2a46; } .stack .d { background: #0c0306; }
 .cure-meter { height: 6px; background: rgba(255, 255, 255, 0.14); border-radius: 3px; margin: 0 10px 8px; overflow: hidden; } .cure-meter i { display: block; height: 100%; background: linear-gradient(90deg, #2ea8ff, #7be0ff); }
-.ctry { position: absolute; left: 12px; top: 76px; width: 270px; padding: 12px 14px; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.ctry { position: absolute; left: 238px; top: 64px; z-index: 7; background: rgb(10, 28, 46) !important; width: 270px; padding: 12px 14px; font-size: 14px; line-height: 1.5; pointer-events: none; }
 .ctry h3 { font-size: 20px; margin-bottom: 4px; }
 .ctry .bar3 { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0 8px; background: rgba(255, 255, 255, 0.12); }
 .ctry .row { display: flex; justify-content: space-between; gap: 8px; }
@@ -370,8 +370,8 @@ h1, h2, h3, p { margin: 0; }
 .cbanner.cure50 { background: rgba(130, 90, 0, 0.95); border-color: #ffd54a; }
 .cbanner.cure75 { background: rgba(140, 10, 30, 0.96); border-color: #ff6d6d; animation: cbin 0.4s ease-out, needpulse 1s ease-in-out infinite; }
 @keyframes cbin { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-.intel { position: absolute; left: 12px; top: 64px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
-.intel button { min-width: 138px; white-space: nowrap; text-align: left; background: rgba(8, 20, 34, 0.82); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 4px; font-weight: 800; font-size: 13px; padding: 3px 9px; }
+.intel { display: flex; flex-direction: column; gap: 4px; }
+.intel button { min-width: 138px; white-space: nowrap; text-align: left; background: rgb(8, 20, 34); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 4px; font-weight: 800; font-size: 13px; padding: 3px 9px; }
 .intel button small { color: #cfd8e3; font-weight: 600; margin-left: 3px; }
 .intel button:disabled { opacity: 0.45; }
 
@@ -395,8 +395,8 @@ h1, h2, h3, p { margin: 0; }
 .chapstrip button { min-width: 44px; padding: 3px 6px; font-weight: 800; border-radius: 5px; border: 1px solid #fff8; background: rgba(8, 20, 34, 0.6); color: #fff; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .chapstrip button small { font-size: 9px; color: #ffd54a; } .chapstrip button.on { outline: 3px solid #ffe14d; } .chapstrip button.done { background: rgba(20, 100, 50, 0.7); } .chapstrip button.now { background: rgba(160, 20, 60, 0.85); }
 
-.pulsebar { position: absolute; left: 12px; top: 150px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
-.pulsebar button { min-width: 138px; text-align: left; white-space: nowrap; background: rgba(40, 8, 28, 0.88); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; font-weight: 800; font-size: 13px; padding: 3px 9px; color: #fff; }
+.pulsebar { display: flex; flex-direction: column; gap: 4px; }
+.pulsebar button { min-width: 138px; text-align: left; white-space: nowrap; background: rgb(40, 8, 28); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; font-weight: 800; font-size: 13px; padding: 3px 9px; color: #fff; }
 .pulsebar button:disabled { opacity: 0.45; } .pulsebar button small { color: #8fdcff; margin-left: 4px; }
 .pulsebar .pb-info { font-size: 12px; font-weight: 800; color: #ffe14d; text-shadow: 0 1px 3px #000; }
 
@@ -405,3 +405,9 @@ h1, h2, h3, p { margin: 0; }
 .diag { margin-top: 8px; font-size: 13px; } .diag p { margin: 4px 0; padding: 3px 6px; border-left: 3px solid #8d86a8; background: rgba(255,255,255,0.06); } .diag .sev3 { border-color: #ff6d6d; } .diag .sev2 { border-color: #ffd54a; }
 
 .chap-status.lock { color: #ff9a9a; } .chapstrip button.lk { opacity: 0.55; filter: grayscale(0.6); } .chapcard .silver:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* capas: mapa 0 < trafico 1 < dock 6 < inspector 7 < modales 40. El dock agrupa inteligencia + pulsos en una columna opaca. */
+.leftdock { position: absolute; left: 12px; top: 64px; width: 214px; display: flex; flex-direction: column; gap: 8px; z-index: 6; }
+.leftdock .intel button, .leftdock .pulsebar button { width: 100%; min-width: 0; }
+.leftdock .pb-info { background: rgb(8, 20, 34); border-radius: 4px; padding: 2px 8px; }
+@media (max-width: 760px) { .ctry { left: 12px; top: auto; bottom: 128px; } .leftdock { width: 150px; } }

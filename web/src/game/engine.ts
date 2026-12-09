@@ -547,7 +547,7 @@ export function step(g: GameState, W: World): void {
     g.cureFlights = g.cureFlights.filter((f) => f.arrive > g.tick);
     for (const f of land) {
       if (cs[f.to].i < 1 || g.bubbles.filter((x) => x.kind === 'cure').length >= 6) continue;
-      g.bubbles.push({ id: g.nextId++, c: f.to, ox: (next(g) - 0.5) * 28, oy: (next(g) - 0.5) * 22, value: 0, kind: 'cure', born: g.tick, ttl: g.autoCollect ? 2 : 12, auto: g.autoCollect || undefined });
+      g.bubbles.push({ id: g.nextId++, c: f.to, ox: (next(g) - 0.5) * 28, oy: (next(g) - 0.5) * 22, value: 0, kind: 'cure', born: g.tick, ttl: 12 }); // las azules NO se autorreviertan: exigen decision del jugador
       if (W.countries[f.to].pop > 30e6) log(g, 'cureBubble', { c: W.countries[f.to].id });
     }
   }

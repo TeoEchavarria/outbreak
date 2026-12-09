@@ -62,3 +62,16 @@ describe('reconocimiento (informacion)', () => {
     expect(hasIntel(g)).toBe(false);
   });
 });
+
+describe('burbujas azules de cura', () => {
+  it('con recoleccion automatica no se revientan solas ni dan ADN', () => {
+    const g = newGame(W, { name: 'x', startId: 'USA', difficulty: 'normal', autoCollect: true, seed: 8, startDate: 0 });
+    g.cureFlights = [{ id: 1, from: 0, to: W.index.get('USA')!, t: 0, arrive: g.tick + 1 }];
+    g.countries[W.index.get('USA')!].i = 100;
+    step(g, W); step(g, W);
+    const b = g.bubbles.find((x) => x.kind === 'cure');
+    expect(b).toBeDefined();
+    expect(b!.auto).toBeUndefined();
+    expect(b!.ttl).toBe(12);
+  });
+});

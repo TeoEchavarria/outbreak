@@ -159,8 +159,7 @@ export default function GameScreen() {
         {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
         <Legend />
         <AbilityBar />
-        {!anyOpen && <WorldIntel g={g} />}
-        {!anyOpen && <PulseBar g={g} />}
+        {!anyOpen && <div className="leftdock"><WorldIntel g={g} /><PulseBar g={g} /></div>}
         {g.card && (
           <div className="cardmodal" onClick={(e) => e.stopPropagation()}>
             <h2>{CARD_DECK[g.card.deck].headline[lang]}</h2>

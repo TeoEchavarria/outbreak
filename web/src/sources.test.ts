@@ -98,17 +98,18 @@ describe('recoleccion automatica', () => {
     const a = mkAuto(), m = mk();
     expect(a.bubbles[0].ttl).toBeLessThan(m.bubbles[0].ttl);
   });
-  it('las burbujas azules tambien revientan solas (retrasan la cura)', () => {
+  it('las burbujas azules NO revientan solas: esperan al jugador y, si caducan, adelantan la cura', () => {
     const g = mkAuto(); runUntilCure(g);
-    let sawBlue = false, delayed = false;
+    let sawBlue = false, autoBlue = false, popBlue = false;
     for (let k = 0; k < 300 && g.status === 'playing'; k++) {
-      const before = g.cure.progress;
       step(g, W);
-      if (g.bubbles.some((b) => b.kind === 'cure' && b.auto)) sawBlue = true;
-      if (g.pops?.some((p) => p.kind === 'cure') && g.cure.progress < before + 2) delayed = true;
+      if (g.bubbles.some((b) => b.kind === 'cure')) sawBlue = true;
+      if (g.bubbles.some((b) => b.kind === 'cure' && b.auto)) autoBlue = true;
+      if (g.pops?.some((p) => p.kind === 'cure')) popBlue = true;
     }
     expect(sawBlue).toBe(true);
-    expect(delayed).toBe(true);
+    expect(autoBlue).toBe(false);
+    expect(popBlue).toBe(false);
   });
 });
 
