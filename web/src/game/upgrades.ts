@@ -5,7 +5,7 @@ export const BASE_STATS: Effects = {
   infectivity: 0.08, air: 1, sea: 1, land: 1, severity: 0, lethality: 0,
   heatRes: 0, coldRes: 0, drugRes: 0, antiCure: 0, stealth: 0,
   water: 0, vector: 0, animal: 0, crowd: 0, medical: 0, airborne: 0, aridRes: 0, evade: 0, smuggle: 0, mutRate: 0,
-  abilPower: 0, abilCd: 0, revive: 0, structDna: 0, structBoost: 0,
+  abilPower: 0, abilCd: 0, revive: 0, structDna: 0, structBoost: 0, bubbleBonus: 0, cureBubble: 0, refundBonus: 0,
 };
 
 const u = (
@@ -89,6 +89,9 @@ export const UPGRADES: Upgrade[] = [
   u('quarantine', 'ability', 30, ['stealth1'], { evade: 0.25 }, ['Evasión de cuarentenas', 'Las medidas sanitarias funcionan peor.'], ['Quarantine evasion', 'Health measures work worse.']),
   u('smuggle', 'ability', 28, ['stealth1'], { smuggle: 0.25 }, ['Cruce clandestino', 'Se cuela por fronteras cerradas.'], ['Covert crossing', 'Slips through closed borders.']),
   u('airfilter', 'ability', 32, ['stealth1'], { air: 0.6, sea: 0.6, airborne: 0.02 }, ['Evasión de filtros', 'Pasa los filtros de aviones y barcos.'], ['Filter evasion', 'Gets past plane and ship filters.']),
+  u('metabolic', 'ability', 14, [], { bubbleBonus: 1 }, ['Impulso metabólico', 'Las burbujas rojas de ADN dan 1 punto extra.'], ['Metabolic jump', 'Red DNA bubbles give 1 extra point.']),
+  u('catalytic', 'ability', 12, [], { cureBubble: 1 }, ['Conmutador catalítico', 'Las burbujas azules de la cura también dan 2-5 ADN.'], ['Catalytic switch', 'Blue cure bubbles also give 2-5 DNA.']),
+  u('ionised', 'ability', 16, ['metabolic'], { refundBonus: 0.15 }, ['Hélice ionizada', 'Devolver un gen reembolsa un 15 % más.'], ['Ionised helix', 'Devolving a gene refunds 15% more.']),
   u('mutation', 'ability', 24, [], {}, ['Hipermutación', 'Genera mejoras gratis al azar con el tiempo.'], ['Hypermutation', 'Randomly generates free upgrades over time.']),
   u('fastmut', 'ability', 30, ['mutation'], { mutRate: 0.02 }, ['Mutación acelerada', 'Más mutaciones espontáneas.'], ['Accelerated mutation', 'More spontaneous mutations.']),
 ];

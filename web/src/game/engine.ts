@@ -13,7 +13,7 @@ export const DIFFICULTY: Record<Difficulty, { cure: number; detect: number; meas
   brutal: { cure: 1.75, detect: 0.72, measures: 1.3, points: 0, dna: 0.85, score: 1.6 },
 };
 
-const CURE_BASE_DAYS = 255;
+const CURE_BASE_DAYS = 235;
 const LETH_SCALE = 0.55; // ritmo de las muertes
 const BETA_SCALE = 0.33; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
 const AWARE_START = 0.04; // fraccion de capacidad cientifica alertada que inicia la investigacion
@@ -103,14 +103,14 @@ function log(g: GameState, k: string, p: Record<string, string | number> = {}) {
 
 /** El ADN llega cada vez mas despacio: flujo ~ 1/(1+t/T), ADN acumulado ~ T*ln(1+t/T); la accion se concentra en el medio juego. */
 export const DNA_T = 420;
-export const DNA_SCALE = 1; // ajuste global de escasez (no se puede comprar todo)
+export const DNA_SCALE = 0.85; // ajuste global de escasez (no se puede comprar todo)
 export const dnaDecay = (tick: number) => 1 / (1 + tick / DNA_T);
 
 /** ADN pasivo esperado por dia: cae como 1/(1+t/150), asi que el acumulado crece como el logaritmo del tiempo. */
 export const PASSIVE_T = 150;
-export function passiveDnaRate(tick: number, infectedCountries: number, structs: number, structDna: number): number {
+export function passiveDnaRate(tick: number, infectedCountries: number, structs: number, structDna: number, act = 0): number {
   const d = dnaDecay(tick);
-  return (0.46 + 0.004 * Math.min(40, infectedCountries)) / (1 + tick / PASSIVE_T) * DNA_SCALE + structs * (0.18 + structDna) * Math.sqrt(d);
+  return (0.46 + 0.004 * Math.min(40, infectedCountries) + act) / (1 + tick / PASSIVE_T) * DNA_SCALE + structs * (0.18 + structDna) * Math.sqrt(d);
 }
 
 /** Logro interno: regala ADN una sola vez y lo anuncia. */
@@ -128,28 +128,34 @@ export function visibility(g: GameState): number {
 }
 
 function spawnBubble(g: GameState, W: World, c: number, guaranteed = false) {
-  if (g.bubbles.length >= 10 && !guaranteed) return;
-  const base = guaranteed ? 1 + (chance(g, 0.2) ? 1 : 0) : 1 + (chance(g, 0.3) ? 1 : 0) + Math.floor(g.totals.infectedCountries / 60);
-  if (g.autoCollect && !guaranteed) {
-    g.points += Math.max(1, Math.round(base * 0.8));
-    return;
-  }
+  if (g.bubbles.filter((x) => x.kind !== 'cure').length >= 10 && !guaranteed) return;
+  // las burbujas rojas dan mas ADN cuanto mas grave (visible) es la enfermedad, y con el gen de impulso metabolico
+  const extra = Math.floor(g.stats.severity / 6) + g.stats.bubbleBonus;
+  const base = extra + (guaranteed ? 1 + (chance(g, 0.2) ? 1 : 0) : 1 + (chance(g, 0.3) ? 1 : 0) + Math.floor(g.totals.infectedCountries / 60));
   const b: Bubble = {
     id: g.nextId++, c, ox: (next(g) - 0.5) * 28, oy: (next(g) - 0.5) * 22,
-    value: base, born: g.tick, ttl: 28,
+    value: g.autoCollect ? Math.max(1, Math.round(base * 0.8)) : base, born: g.tick, ttl: g.autoCollect ? 2 : 28, auto: g.autoCollect || undefined,
   };
-  if (g.autoCollect) { g.points += b.value; return; }
   g.bubbles.push(b);
   void W;
+}
+
+/** Efecto de reventar una burbuja azul de la cura: retrasa la investigacion y, con el gen catalitico, da 2-5 ADN. */
+function popCure(g: GameState): number {
+  g.cure.progress = Math.max(0, g.cure.progress - 1.2);
+  const dna = g.stats.cureBubble > 0 ? 2 + Math.floor(next(g) * 4) : 0;
+  g.points += dna;
+  return dna;
 }
 
 export function collectBubble(g: GameState, id: number): number {
   const i = g.bubbles.findIndex((b) => b.id === id);
   if (i < 0) return 0;
-  const v = g.bubbles[i].value;
-  g.points += v;
+  const b = g.bubbles[i];
   g.bubbles.splice(i, 1);
-  return v;
+  if (b.kind === 'cure') return popCure(g);
+  g.points += b.value;
+  return b.value;
 }
 
 /** Infecta un pais con `amount` personas (contagio natural o habilidad). Devuelve false si no habia a quien infectar. */
@@ -263,7 +269,7 @@ export function canDevolve(g: GameState, id: string): boolean {
 export const DEVOLVE_REFUND = 0.75;
 export function devolve(g: GameState, id: string): boolean {
   if (!canDevolve(g, id)) return false;
-  g.points += Math.round(g.spent![id] * DEVOLVE_REFUND);
+  g.points += Math.round(g.spent![id] * (DEVOLVE_REFUND + g.stats.refundBonus));
   const rest = { ...g.spent }; delete rest[id]; g.spent = rest;
   g.upgrades = g.upgrades.filter((x) => x !== id);
   if (!UPGRADE_BY_ID.get(id)?.only) g.paid = Math.max(0, (g.paid ?? 1) - 1);
@@ -346,6 +352,7 @@ export function step(g: GameState, W: World): void {
   const n = W.n, D = g.params;
   const sp: Special = PATHOGENS[g.pathogen as PathogenType]?.sp ?? {};
   g.tick++;
+  g.pops = [];
   if (sp.leapEvery && g.tick % sp.leapEvery === 0) {
     g.baseFx.infectivity = (g.baseFx.infectivity ?? 0) + 0.012;
     g.stats = computeStats(g.upgrades, g.baseFx);
@@ -496,8 +503,30 @@ export function step(g: GameState, W: World): void {
     }
   }
 
+  // --- aviones azules de la cura: viajan a paises infectados y, al aterrizar, dejan una burbuja azul ---
+  if (g.cure.started) {
+    const detected: number[] = [];
+    for (let a2 = 0; a2 < n; a2++) if (cs[a2].detected && cs[a2].s + cs[a2].i > 1) detected.push(a2);
+    const targets: number[] = [];
+    for (let a2 = 0; a2 < n; a2++) if (cs[a2].i >= 1) targets.push(a2);
+    if (detected.length && targets.length && chance(g, 0.03 + 0.08 * (g.cure.progress / 100))) {
+      const dur = 5 + Math.floor(next(g) * 4);
+      (g.cureFlights ??= []).push({ id: g.nextId++, from: pick(g, detected), to: pick(g, targets), t: g.tick, arrive: g.tick + dur });
+    }
+  }
+  if (g.cureFlights?.length) {
+    const land = g.cureFlights.filter((f) => f.arrive <= g.tick);
+    g.cureFlights = g.cureFlights.filter((f) => f.arrive > g.tick);
+    for (const f of land) {
+      if (cs[f.to].i < 1 || g.bubbles.filter((x) => x.kind === 'cure').length >= 6) continue;
+      g.bubbles.push({ id: g.nextId++, c: f.to, ox: (next(g) - 0.5) * 28, oy: (next(g) - 0.5) * 22, value: 0, kind: 'cure', born: g.tick, ttl: g.autoCollect ? 2 : 12, auto: g.autoCollect || undefined });
+      if (W.countries[f.to].pop > 30e6) log(g, 'cureBubble', { c: W.countries[f.to].id });
+    }
+  }
+
   // --- ADN pasivo: el patogeno tambien genera puntos con el tiempo ---
-  g.dnaRate = passiveDnaRate(g.tick, t.infectedCountries, g.structs?.length ?? 0, v.structDna) * D.dna;
+  const act = Math.log10(1 + dayInf + 10 * dayDead) * 0.005 * (1 + v.severity / 10 + v.lethality * 15); // infectar y matar tambien da ADN
+  g.dnaRate = passiveDnaRate(g.tick, t.infectedCountries, g.structs?.length ?? 0, v.structDna, act) * D.dna;
   g.dnaAcc = (g.dnaAcc ?? 0) + g.dnaRate;
   if (g.dnaAcc >= 1) { const w = Math.floor(g.dnaAcc); g.dnaAcc -= w; g.points += w; g.dnaPassive = (g.dnaPassive ?? 0) + w; }
 
@@ -510,7 +539,15 @@ export function step(g: GameState, W: World): void {
       if (cand.length) spawnBubble(g, W, pick(g, cand));
     }
   }
-  g.bubbles = g.bubbles.filter((b) => g.tick - b.born < b.ttl);
+  const liveBubbles: Bubble[] = [];
+  for (const b of g.bubbles) {
+    if (g.tick - b.born < b.ttl) { liveBubbles.push(b); continue; }
+    if (b.auto) { // recoleccion automatica: la burbuja se ve en el mapa y revienta sola
+      if (b.kind === 'cure') popCure(g); else g.points += b.value;
+      (g.pops ??= []).push({ id: b.id, c: b.c, ox: b.ox, oy: b.oy, value: b.value, kind: b.kind });
+    } else if (b.kind === 'cure') g.cure.progress = Math.min(100, g.cure.progress + 1.5); // la cura llego a un pais infectado y nadie la freno
+  }
+  g.bubbles = liveBubbles;
 
   // --- hipermutacion ---
   if (g.upgrades.includes('mutation') && chance(g, 0.02 + g.stats.mutRate)) {
@@ -529,6 +566,7 @@ export function step(g: GameState, W: World): void {
   }
 
   // --- fin de partida ---
+  if (g.sandbox) return;
   const alive = t.s + t.i;
   const lvl = g.level ? LEVELS.find((l) => l.id === g.level) : undefined;
   if (lvl && lvl.objective.kind !== 'extinction' && objectiveProgress(lvl.objective, t, tp) >= 1) finish(g, 'won', 'objective', W);
@@ -550,6 +588,71 @@ export function computeScore(g: GameState, W: World): number {
   const base = (g.totals.d / tp) * 10000 + ((g.totals.i + g.totals.d) / tp) * 2000;
   const bonus = g.status === 'won' ? 5000 + Math.max(0, 1500 - g.tick) * 4 : 0;
   return Math.round((base + bonus) * g.params.score);
+}
+
+
+// ---------------- Laboratorio (sesion de pruebas para validar las visuales) ----------------
+export interface LabParams {
+  infected?: number; // % del mundo infectado (0-100)
+  dead?: number; // % del mundo muerto (0-100)
+  cure?: number; // % de cura (0-100)
+  detected?: number; // % de paises que detectaron la enfermedad
+  measures?: number; // % de medidas sanitarias (0-100)
+  airClosed?: number; // % de paises con aeropuertos cerrados
+  seaClosed?: number; // % de paises con puertos cerrados
+  landClosed?: number; // % de paises con fronteras cerradas
+  points?: number; // ADN
+  day?: number;
+}
+
+const hash01 = (i: number, salt: number) => { let h = (i + 1) * 2654435761 + salt * 40503; h = (h ^ (h >>> 13)) >>> 0; return (h % 10007) / 10007; };
+
+/** Fija el estado del mundo a los parametros dados (sin cambiar los que no se pasen). */
+export function labApply(g: GameState, W: World, p: LabParams): void {
+  const cs = g.countries;
+  if (p.infected !== undefined || p.dead !== undefined) {
+    const fi = (p.infected ?? (g.totals.i / W.totalPop) * 100) / 100;
+    const fd = (p.dead ?? (g.totals.d / W.totalPop) * 100) / 100;
+    for (let a = 0; a < W.n; a++) {
+      const pop = W.countries[a].pop;
+      const j = 0.55 + 0.9 * hash01(a, 1); // cada pais con su propio ritmo, para ver variedad visual
+      const d = Math.min(pop * 0.999, pop * fd * j);
+      const i = Math.min(pop - d, pop * fi * j);
+      cs[a].d = d; cs[a].i = Math.max(0, i); cs[a].s = Math.max(0, pop - d - i);
+      if (fi > 0 || fd > 0) { if (cs[a].first < 0) cs[a].first = g.tick; } else cs[a].first = -1;
+    }
+    g.totals = computeTotals(g);
+  }
+  if (p.detected !== undefined) for (let a = 0; a < W.n; a++) cs[a].detected = hash01(a, 2) * 100 < p.detected;
+  if (p.measures !== undefined) for (let a = 0; a < W.n; a++) cs[a].measures = Math.min(1, (p.measures / 100) * (0.6 + 0.8 * hash01(a, 3)));
+  if (p.airClosed !== undefined) for (let a = 0; a < W.n; a++) { cs[a].airClosed = hash01(a, 4) * 100 < p.airClosed; cs[a].airUntil = g.tick + 999; }
+  if (p.seaClosed !== undefined) for (let a = 0; a < W.n; a++) { cs[a].seaClosed = !W.countries[a].landlocked && hash01(a, 5) * 100 < p.seaClosed; cs[a].seaUntil = g.tick + 999; }
+  if (p.landClosed !== undefined) for (let a = 0; a < W.n; a++) { cs[a].landClosed = W.countries[a].borders.length > 0 && hash01(a, 6) * 100 < p.landClosed; cs[a].landUntil = g.tick + 999; }
+  if (p.cure !== undefined) { g.cure.progress = Math.max(0, Math.min(99.9, p.cure)); g.cure.started = p.cure > 0; if (p.cure > 0 && g.cure.startTick < 0) g.cure.startTick = g.tick; }
+  if (p.points !== undefined) g.points = Math.max(0, Math.round(p.points));
+  if (p.day !== undefined) g.tick = Math.max(0, Math.round(p.day));
+  g.status = 'playing'; g.reason = '';
+}
+
+/** Compra todos los genes del tipo de plaga actual (ignora requisitos y bifurcaciones). */
+export function labBuyAll(g: GameState): void {
+  for (const u of UPGRADES) if (!u.only || u.only === g.pathogen) if (!g.upgrades.includes(u.id)) g.upgrades.push(u.id);
+  g.stats = computeStats(g.upgrades, g.baseFx);
+}
+export function labClearGenes(g: GameState): void {
+  g.upgrades = [...PATHOGENS[g.pathogen as PathogenType].free];
+  g.stats = computeStats(g.upgrades, g.baseFx);
+  g.spent = {}; g.paid = 0;
+}
+/** Genera burbujas rojas y azules, aviones de la cura y una estructura para probar los efectos visuales. */
+export function labSpawn(g: GameState, W: World, what: 'bubbles' | 'cure' | 'planes' | 'news'): void {
+  const inf: number[] = [];
+  for (let a = 0; a < W.n; a++) if (g.countries[a].i >= 1) inf.push(a);
+  if (!inf.length) return;
+  if (what === 'bubbles') for (let k = 0; k < 8; k++) g.bubbles.push({ id: g.nextId++, c: pick(g, inf), ox: (next(g) - 0.5) * 28, oy: (next(g) - 0.5) * 22, value: 1 + Math.floor(next(g) * 4), born: g.tick, ttl: 28 });
+  if (what === 'cure') for (let k = 0; k < 5; k++) g.bubbles.push({ id: g.nextId++, c: pick(g, inf), ox: (next(g) - 0.5) * 28, oy: (next(g) - 0.5) * 22, value: 0, kind: 'cure', born: g.tick, ttl: 12 });
+  if (what === 'planes') for (let k = 0; k < 6; k++) (g.cureFlights ??= []).push({ id: g.nextId++, from: Math.floor(next(g) * W.n), to: pick(g, inf), t: g.tick, arrive: g.tick + 6 });
+  if (what === 'news') for (const k of ['firstDeath', 'inf10', 'cure50', 'dead1m', 'cureStart']) log(g, k);
 }
 
 export function gameDate(g: GameState): Date {

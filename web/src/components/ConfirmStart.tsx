@@ -4,6 +4,7 @@ import { AIR_HUBS } from '../game/traffic';
 import { WORLD as W } from '../game/world';
 import { useTr } from '../useTr';
 import { TraitChips } from './TraitChips';
+import Fit from './Fit';
 
 export default function ConfirmStart({ id, onGo, onCancel }: { id: string; onGo: () => void; onCancel: () => void }) {
   const { tr, lang } = useTr();
@@ -19,6 +20,7 @@ export default function ConfirmStart({ id, onGo, onCancel }: { id: string; onGo:
   return (
     <div className="modal confirm" onClick={onCancel}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <Fit maxVh={80}>
         <div className="flag">{c.flag}</div>
         <h2>{tr('confirm.title', { c: name })}</h2>
         <div style={{ opacity: 0.85 }}>{tr('country.pop')}: <b>{fmt(c.pop, lang)}</b> · {tr('country.health')}: <b>{c.hc}/100</b> · {Math.round(c.pop / c.area)} {tr('country.dens')}</div>
@@ -31,6 +33,7 @@ export default function ConfirmStart({ id, onGo, onCancel }: { id: string; onGo:
           <button className="silver small" autoFocus onClick={onGo}>{tr('confirm.go')}</button>
           <button className="silver small blue" onClick={onCancel}>{tr('confirm.change')}</button>
         </div>
+        </Fit>
       </div>
     </div>
   );

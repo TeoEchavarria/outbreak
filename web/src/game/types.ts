@@ -52,6 +52,9 @@ export interface Effects {
   revive: number; // fraccion extra de muertos que reanima
   structDna: number; // ADN diario extra por colonia/guarida
   structBoost: number; // contagio local extra donde hay colonia/guarida
+  bubbleBonus: number; // ADN extra por burbuja roja
+  cureBubble: number; // >0: las burbujas azules de la cura dan ADN
+  refundBonus: number; // reembolso extra al devolver un gen
 }
 
 export type UpgradeCat = 'transmission' | 'symptom' | 'ability' | 'special';
@@ -99,6 +102,8 @@ export interface Bubble {
   ox: number;
   oy: number;
   value: number;
+  kind?: 'cure'; // burbuja azul: la trae un avion de la cura
+  auto?: boolean; // recoleccion automatica: se ve en el mapa y revienta sola
   born: number;
   ttl: number;
 }
@@ -149,6 +154,10 @@ export interface GameState {
   dnaRate?: number; // ADN pasivo esperado por dia
   dnaPassive?: number; // total de ADN pasivo entregado
   dnaLast?: { tick: number; n: number }; // ultimo logro que dio ADN
+  pops?: { id: number; c: number; ox: number; oy: number; value: number; kind?: 'cure' }[]; // burbujas que reventaron solas este dia
+  sandbox?: boolean; // sesion de laboratorio: sin guardado ni final de partida
+  labReveal?: boolean; // laboratorio: mostrar todo el arbol de genes
+  cureFlights?: { id: number; from: number; to: number; t: number; arrive: number }[]; // aviones azules de la cura en vuelo
   abil?: Record<string, number>; // dia en que cada habilidad vuelve a estar lista
   structs?: number[]; // paises con colonia/guarida
   boost?: Record<number, number>; // paises con alineacion cristalina hasta el dia

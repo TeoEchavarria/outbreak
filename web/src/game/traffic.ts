@@ -12,6 +12,7 @@ export interface Vehicle {
   t: number; // 0..1
   dur: number; // segundos a velocidad 1
   infected: boolean;
+  cure?: boolean; // avion azul de la cura
   real: boolean; // contagio real del motor: al llegar estalla
   px: number; py: number; // ultima posicion (mapa)
   ang: number;
@@ -66,12 +67,13 @@ export class Traffic {
   vehicles: Vehicle[] = [];
   bursts: Burst[] = [];
   private lastRoute = 0;
+  private lastCure = 0;
   private accAir = 0;
   private accSea = 0;
   private id = 1;
   private rnd = { seed: 12345 };
 
-  reset() { this.vehicles = []; this.bursts = []; this.lastRoute = 0; }
+  reset() { this.vehicles = []; this.bursts = []; this.lastRoute = 0; this.lastCure = 0; }
 
   private make(kind: Vehicle['kind'], from: number, to: number, infected: boolean, real: boolean): Vehicle {
     const [x0, y0] = CENTER[from], [x1, y1] = CENTER[to];
@@ -94,6 +96,15 @@ export class Traffic {
         if (rt.id <= this.lastRoute) continue;
         this.lastRoute = rt.id;
         this.vehicles.push(this.make(rt.kind, rt.from, rt.to, true, true));
+      }
+    }
+    if (g) {
+      for (const f of g.cureFlights ?? []) {
+        if (f.id <= this.lastCure) continue;
+        this.lastCure = f.id;
+        const v = this.make('air', f.from, f.to, false, false);
+        v.cure = true; v.dur = Math.max(3, f.arrive - f.t); // 1 dia = 1 s a velocidad 1x
+        this.vehicles.push(v);
       }
     }
     // trafico ambiental

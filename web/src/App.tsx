@@ -1,8 +1,16 @@
 import GameScreen from './components/GameScreen';
 import { AboutScreen, DifficultyScreen, HowTo, LevelsScreen, MainMenu, NameScreen, PickScreen, PlayMenu, ProgressScreen, TypeScreen } from './screens/Menus';
+import { useEffect } from 'react';
+import * as audio from './game/audio';
 import { useStore } from './store';
 
 export default function App() {
+  useEffect(() => {
+    const go = () => audio.unlock();
+    window.addEventListener('pointerdown', go, { once: true });
+    window.addEventListener('keydown', go, { once: true });
+    return () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); };
+  }, []);
   const screen = useStore((s) => s.screen);
   const game = useStore((s) => s.game);
   switch (screen) {

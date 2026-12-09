@@ -3,7 +3,7 @@ import { LEVELS, PATHOGENS, SPECIAL_TYPES, STANDARD_TYPES, type Level, type Path
 import type { Difficulty } from '../game/types';
 import { fmt } from '../i18n';
 import { loadSave, useStore } from '../store';
-import { BackBtn, Backdrop, Dna, PathogenArt, Silver } from '../ui';
+import { BackBtn, Backdrop, Dna, PathogenArt, Screen, Silver } from '../ui';
 import { useTr } from '../useTr';
 import MapStage, { ViewToggle } from '../components/MapStage';
 import ConfirmStart from '../components/ConfirmStart';
@@ -15,15 +15,17 @@ const DEFAULT_NAME = '';
 
 export function MainMenu() {
   const { tr, lang } = useTr();
+  const audioOn = useStore((s) => s.audioOn);
   const go = useStore((s) => s.go);
   const setLang = useStore((s) => s.setLang);
   return (
     <Backdrop>
       <div className="corner tl">
         <button className="iconbtn" onClick={() => setLang(lang === 'es' ? 'en' : 'es')} title={tr('lang')}>🌐</button>
+        <button className="iconbtn" onClick={() => useStore.getState().toggleAudio()} title="Sonido">{audioOn ? '🔊' : '🔇'}</button>
         <button className="iconbtn" onClick={() => go('about')} title={tr('menu.about')}>i</button>
       </div>
-      <div className="screen">
+      <Screen>
         <h1 className="title" style={{ marginTop: '4vh', fontSize: 'min(9vh, 14vw)', letterSpacing: 2 }}>OUTBREAK<span style={{ opacity: 0.7 }}>;;</span></h1>
         <p style={{ marginTop: -10, marginBottom: 6, opacity: 0.9, textAlign: 'center' }}>{tr('app.tagline')}</p>
         <div className="menu-col">
@@ -31,7 +33,7 @@ export function MainMenu() {
           <Silver className="segs" onClick={() => go('howto')}>{tr('menu.howto2')}</Silver>
           <Silver className="segs" onClick={() => go('progress')}>{tr('menu.progress')}</Silver>
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -45,7 +47,7 @@ export function PlayMenu() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('menu')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('play.title')}</h1>
         <div className="cards" style={{ marginTop: '3vh' }}>
           <div className="card3 red" onClick={() => go('levels')}>
@@ -58,6 +60,11 @@ export function PlayMenu() {
             <div className="art"><PathogenArt type="bacteria" /></div>
             <p><b>{tr('play.freeD')}</b></p>
           </div>
+          <div className="card3 tinted" style={{ ['--tint' as string]: '#5b2d9e' } as React.CSSProperties} onClick={() => useStore.getState().startLab('virus')}>
+            <h2>{tr('play.lab')}</h2>
+            <div className="art"><PathogenArt type="shadow" /></div>
+            <p><b>{tr('play.labD')}</b></p>
+          </div>
           <div className={`card3 blue ${save ? '' : 'dim'}`} onClick={() => save && continueGame()}>
             <h2>{tr('play.continue')}</h2>
             <div className="art"><PathogenArt type="fungus" /></div>
@@ -65,7 +72,7 @@ export function PlayMenu() {
             <p style={{ opacity: 0.85 }}>{save ? tr('menu.continueInfo', { day: save.tick, name: save.name, pct: Math.round(((save.totals.i + save.totals.d) / W.totalPop) * 100) }) : tr('play.none')}</p>
           </div>
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -89,7 +96,7 @@ export function LevelsScreen() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('play')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('level.title')}</h1>
         <div className="grid-levels">
           {LEVELS.map((lv) => {
@@ -107,7 +114,7 @@ export function LevelsScreen() {
             );
           })}
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -130,12 +137,12 @@ export function TypeScreen() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('play')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('type.title')}</h1>
         <div className="cards compact">{STANDARD_TYPES.map(card)}</div>
         <div className="row-title">★ {lang === 'es' ? 'Tipos especiales' : 'Special types'}</div>
         <div className="cards compact">{SPECIAL_TYPES.map(card)}</div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -156,12 +163,12 @@ export function DifficultyScreen() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('type')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('diff.title')}</h1>
         <div className="cards" style={{ marginTop: '3vh' }}>
           <Card d="casual" n={2} /><Card d="normal" n={3} /><Card d="brutal" n={4} />
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -176,7 +183,7 @@ export function NameScreen() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go(lv ? 'levels' : 'difficulty')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('name.title')}</h1>
         <div className="field">
           {lv && (
@@ -196,7 +203,7 @@ export function NameScreen() {
           </label>
           <Silver className="segs" onClick={() => go('pick')}>{tr('new.next')}</Silver>
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -244,7 +251,7 @@ export function HowTo() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('menu')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('howto.title')}</h1>
         <div className="panel-text">
           <ol>{[1, 2, 3, 4, 5, 6].map((n) => <li key={n}>{tr('howto.' + n)}</li>)}</ol>
@@ -252,7 +259,7 @@ export function HowTo() {
           <p className="small" style={{ marginTop: 8 }}>{tr('howto.keys')}</p>
           <p className="small" style={{ marginTop: 8 }}>{tr('disclaimer')}</p>
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -267,7 +274,7 @@ export function ProgressScreen() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('menu')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('progress.title')}</h1>
         <div className="panel-text">
           <p>{tr('progress.levels')}: <b>{cleared}/{LEVELS.length}</b> · {tr('progress.stars')}: <b>{total}/{LEVELS.length * 3}</b> ★</p>
@@ -279,7 +286,7 @@ export function ProgressScreen() {
             ))}
           </div>
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }
@@ -290,14 +297,14 @@ export function AboutScreen() {
   return (
     <Backdrop>
       <BackBtn onClick={() => go('menu')} />
-      <div className="screen">
+      <Screen>
         <h1 className="title">{tr('about.title')}</h1>
         <div className="panel-text">
           <p>{tr('about.text')}</p>
           <p className="small" style={{ marginTop: 10 }}>{DATA_SOURCE}</p>
           <p className="small" style={{ marginTop: 10 }}>{tr('disclaimer')}</p>
         </div>
-      </div>
+      </Screen>
     </Backdrop>
   );
 }

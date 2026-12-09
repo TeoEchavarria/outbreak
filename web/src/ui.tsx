@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import MapView from './components/MapView';
+import Fit from './components/Fit';
 import { useStore } from './store';
 
 export function Biohazard({ className }: { className?: string }) {
@@ -83,4 +84,9 @@ export function PathogenArt({ type }: { type: string }) {
 export function useT() {
   const lang = useStore((s) => s.lang);
   return lang;
+}
+
+/** Pantalla de menu: el contenido se reduce para caber, sin scroll. */
+export function Screen({ children }: { children: ReactNode }) {
+  return <div className="screen"><Fit mode="screen" className="screen-fit">{children}</Fit></div>;
 }

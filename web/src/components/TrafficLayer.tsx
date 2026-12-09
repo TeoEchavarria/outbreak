@@ -144,16 +144,17 @@ function drawVehicle(ctx: CanvasRenderingContext2D, v: Vehicle) {
   if (sx < -20 || sy < -20 || sx > VIEW.w + 20 || sy > VIEW.h + 20) return;
   // estela
   const [tx, ty] = toScreen(...tail(v));
-  ctx.strokeStyle = v.infected ? 'rgba(255,60,80,0.75)' : 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = v.infected ? 2 : 1.2;
+  ctx.strokeStyle = v.cure ? 'rgba(80,190,255,0.85)' : v.infected ? 'rgba(255,60,80,0.75)' : 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = v.infected || v.cure ? 2 : 1.2;
   ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(sx, sy); ctx.stroke();
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(v.ang);
-  const size = v.kind === 'air' ? (v.infected ? 8 : 6.5) : v.infected ? 6.5 : 5;
-  if (v.infected) { ctx.shadowColor = '#ff1030'; ctx.shadowBlur = 12; }
+  const size = v.kind === 'air' ? (v.infected || v.cure ? 8 : 6.5) : v.infected ? 6.5 : 5;
+  if (v.cure) { ctx.shadowColor = '#2aa8ff'; ctx.shadowBlur = 14; }
+  else if (v.infected) { ctx.shadowColor = '#ff1030'; ctx.shadowBlur = 12; }
   else { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3; }
-  ctx.fillStyle = v.infected ? '#ff2a3f' : '#ffffff';
+  ctx.fillStyle = v.cure ? '#3fb8ff' : v.infected ? '#ff2a3f' : '#ffffff';
   if (v.kind === 'air') drawPlane(ctx, size); else drawShip(ctx, size);
   ctx.restore();
 }

@@ -29,6 +29,16 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
   const [pops, setPops] = useState<{ id: number; x: number; y: number; v: number }[]>([]);
   const drag = useRef<{ x: number; y: number; tx: number; ty: number; moved: boolean } | null>(null);
   const playing = mode === 'play' && !!game;
+  const popTick = useRef(-1);
+  useEffect(() => {
+    if (!game || !game.pops?.length || popTick.current === game.tick) return;
+    popTick.current = game.tick;
+    const add = game.pops.map((q) => ({ id: q.id, x: CENTER[q.c][0], y: CENTER[q.c][1], v: q.kind === 'cure' ? -1 : q.value }));
+    setPops((p) => [...p, ...add]);
+    const ids = add.map((q) => q.id);
+    const tm = setTimeout(() => setPops((p) => p.filter((q) => !ids.includes(q.id))), 900);
+    return () => clearTimeout(tm);
+  }, [game?.tick, game?.pops]); // eslint-disable-line react-hooks/exhaustive-deps
   void version;
 
   const apply = useCallback((k: number, tx: number, ty: number) => {
@@ -109,6 +119,7 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
       <svg className="map-svg" viewBox={vb} preserveAspectRatio="xMidYMid meet">
         <defs>
           <radialGradient id="bub" cx="35%" cy="30%"><stop offset="0" stopColor="#ffd3e6" /><stop offset="0.45" stopColor="#ff4f93" /><stop offset="1" stopColor="#b3004b" /></radialGradient>
+          <radialGradient id="cbub" cx="35%" cy="30%"><stop offset="0" stopColor="#d8f2ff" /><stop offset="0.45" stopColor="#3aa9ff" /><stop offset="1" stopColor="#0a4fa8" /></radialGradient>
         </defs>
         <g transform={tf}>
           <g className="land">
@@ -140,16 +151,16 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
             return (
               <g key={b.id} transform={`translate(${x} ${y}) scale(${1 / k})`} className="bubble"
                 onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => { e.stopPropagation(); setPops((p) => [...p, { id: b.id, x, y, v: b.value }]); setTimeout(() => setPops((p) => p.filter((q) => q.id !== b.id)), 900); collect(b.id); }}>
+                onClick={(e) => { e.stopPropagation(); setPops((p) => [...p, { id: b.id, x, y, v: b.kind === 'cure' ? -1 : b.value }]); setTimeout(() => setPops((p) => p.filter((q) => q.id !== b.id)), 900); collect(b.id); }}>
                 <g transform={`translate(${b.ox} ${b.oy})`}>
-                  <circle r="9.5" fill="url(#bub)" stroke="#fff" strokeWidth="1.2" className="bub-c" />
-                  <text y="3.4" textAnchor="middle" className="bub-t">+{b.value}</text>
+                  <circle r="9.5" fill={b.kind === 'cure' ? 'url(#cbub)' : 'url(#bub)'} stroke="#fff" strokeWidth="1.2" className={`bub-c ${b.kind === 'cure' ? 'cure' : ''}`} />
+                  <text y="3.4" textAnchor="middle" className="bub-t">{b.kind === 'cure' ? '✚' : '+' + b.value}</text>
                 </g>
               </g>
             );
           })}
           {pops.map((p) => (
-            <g key={'pop' + p.id} transform={`translate(${p.x} ${p.y}) scale(${1 / k})`} className="pop"><text textAnchor="middle" y="-14">+{p.v} DNA</text></g>
+            <g key={'pop' + p.id} transform={`translate(${p.x} ${p.y}) scale(${1 / k})`} className="pop"><text textAnchor="middle" y="-14">{p.v < 0 ? '💉 −1,2 %' : '+' + p.v + ' DNA'}</text></g>
           ))}
         </g>
       </svg>

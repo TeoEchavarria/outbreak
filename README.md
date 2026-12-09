@@ -20,9 +20,10 @@ npx vitest run       # engine tests
 ## 🔑 Plague Inc. keywords → what they are here
 | Plague Inc. concept | In Outbreak 2026 |
 |---|---|
+| **DNA sources** | Red bubbles (worth more as severity grows), blue cure bubbles (with the *catalytic switch* gene), passive DNA (also from infecting and killing), milestone achievements and colonies/lairs. With auto-collect the bubbles still appear on the map and burst by themselves. |
 | **DNA points** | Click DNA bubbles on the map, plus passive DNA and milestone achievements. You start with **0 DNA**, and DNA flows on a **logarithmic curve**: plenty early, ever slower later. **You cannot buy everything** (~25 genes per game), so choices matter. |
 | **Evolve** (Transmission / Symptoms / Abilities) | ~135 genes in honeycomb clusters that **reveal progressively**: you only see the base genes and the ones your purchases unlock. Some genes are **forks** (buying one locks its siblings), and you can **devolve** a gene for a 75 % refund. **Double-click** to buy. The game **pauses** while you decide. |
-| **Cure** | Global research that starts when rich countries detect you; slowed by *Drug resistance* and *Genetic hardening*. |
+| **Cure** | Global research that starts when rich countries detect you; slowed by *Drug resistance* and *Genetic hardening*. **Blue cure planes** fly to infected countries and drop **blue cure bubbles**: pop them to delay the research (leave them and the cure speeds up). |
 | **Severity / Lethality / Infectivity** | Visibility, daily death rate and spread. Symptoms make countries detect you. |
 | **Airports, seaports, borders** | ✈ / ⚓ icons. Each country only has routes to a few partners (Africa mostly links to Africa, Europe and the Middle East). Countries **close and later reopen** airports, ports and borders as the crisis evolves. **Planes and ships animate on the map and on a rotating globe: white = healthy, red = infected.** |
 | **Plague types** | Virus, Bacteria, Fungus, Parasite + **special types** (see below). |
@@ -33,6 +34,11 @@ npx vitest run       # engine tests
 
 ### Special plague types (original names, loosely inspired by Plague Inc.'s specials)
 Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, Shadow Plague, Alien Crystal (≈ *Xenolith*). Each one has its **own gene tree** (12-13 genes, extra tab in Evolution) and **active abilities** you arm and aim at a country on the map: *Trojan plane*, *Horde* / *Reanimate*, *Create colony* / *Travel*, *Vampire flight* / *Blood rage* / *Lair*, *Meteor* / *Crystal alignment* / *Shatter*. See `web/src/game/special_upgrades.ts` and `abilities.ts`.
+
+## 🔊 Sound, lab and layout
+- **Sound** is generated in the browser (no audio files): soft ambient chord pads plus a gentle chime for every DNA point (passive, bubble or achievement). Toggle with 🔊 or the `M` key.
+- **Lab** (Play → Lab): a sandbox with every gene bought and sliders for infection, deaths, cure, alerted countries, measures, closures, DNA and day, plus buttons to spawn bubbles, cure planes and news. Great for checking visuals.
+- **No scrolling anywhere**: screens and dialogs scale to fit; the gene tree resizes its hexagons to fit its area.
 
 ## 🧪 What is verified and what is an approximation
 - Population, GDP, health spending, urbanization and air traffic come from the World Bank (latest available, population 2025); borders and flags from `mledoze/countries`; map from Natural Earth (`world-atlas`). See `web/scripts/build_data.py`.

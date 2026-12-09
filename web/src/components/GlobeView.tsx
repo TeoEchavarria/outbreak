@@ -33,6 +33,7 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
     const pops: { x: number; y: number; v: number; t: number }[] = [];
     let bubbleHits: { id: number; x: number; y: number }[] = [];
     let raf = 0, last = performance.now();
+    let popTick = -1;
 
     const radius = () => Math.min(w, h) * 0.44 * zoom;
     const resize = () => {
@@ -190,12 +191,12 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
         const p0 = proj(here), p1 = proj(interp(Math.min(1, t + 0.02))), pt = proj(interp(Math.max(0, t - (v.kind === 'air' ? 0.07 : 0.05))));
         if (!p0 || !p1 || !pt) continue;
         const a = lift(p0, hgt), b = lift(p1, (v.kind === 'air' ? 0.07 : 0.004) * Math.sin(Math.PI * Math.min(1, t + 0.02))), tl = lift(pt, hgt);
-        ctx.strokeStyle = v.infected ? 'rgba(255,60,80,0.8)' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = v.infected ? 2 : 1.2;
+        ctx.strokeStyle = v.cure ? 'rgba(80,190,255,0.9)' : v.infected ? 'rgba(255,60,80,0.8)' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = v.infected || v.cure ? 2 : 1.2;
         ctx.beginPath(); ctx.moveTo(tl[0], tl[1]); ctx.lineTo(a[0], a[1]); ctx.stroke();
         ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
         const size = (v.kind === 'air' ? (v.infected ? 8 : 6.5) : v.infected ? 6.5 : 5) * Math.min(1.5, Math.max(0.8, R / 300));
-        if (v.infected) { ctx.shadowColor = '#ff1030'; ctx.shadowBlur = 12; } else { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3; }
-        ctx.fillStyle = v.infected ? '#ff2a3f' : '#fff';
+        if (v.cure) { ctx.shadowColor = '#2aa8ff'; ctx.shadowBlur = 14; } else if (v.infected) { ctx.shadowColor = '#ff1030'; ctx.shadowBlur = 12; } else { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 3; }
+        ctx.fillStyle = v.cure ? '#3fb8ff' : v.infected ? '#ff2a3f' : '#fff';
         if (v.kind === 'air') drawPlane(ctx, size); else drawShip(ctx, size);
         ctx.restore();
       }
@@ -208,6 +209,16 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
         ctx.strokeStyle = `rgba(255,40,70,${al})`; ctx.lineWidth = 2.5 * al + 0.5;
         ctx.beginPath(); ctx.arc(p[0], p[1], 5 + b.age * 34, 0, Math.PI * 2); ctx.stroke();
       }
+      // burbujas reventadas solas (recoleccion automatica): numero flotante sobre el pais
+      if (playing && st.game?.pops?.length && popTick !== st.game.tick) {
+        popTick = st.game.tick;
+        for (const q of st.game.pops) {
+          const [lng, lat] = CENTER_LL[q.c];
+          if (!visible(lng, lat, 0.06)) continue;
+          const pp = proj([lng, lat]);
+          if (pp) pops.push({ x: pp[0] + q.ox, y: pp[1] + q.oy, v: q.kind === 'cure' ? -1 : q.value, t: 0 });
+        }
+      }
       // burbujas de ADN
       bubbleHits = [];
       if (playing && st.game) {
@@ -218,11 +229,12 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
           if (!p) continue;
           const x = p[0] + b.ox, y = p[1] + b.oy, r = 11 + Math.sin(now / 200 + b.id) * 1.4;
           const gr = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r);
-          gr.addColorStop(0, '#ffd3e6'); gr.addColorStop(0.45, '#ff4f93'); gr.addColorStop(1, '#b3004b');
-          ctx.shadowColor = 'rgba(255,60,140,0.95)'; ctx.shadowBlur = 10;
+          if (b.kind === 'cure') { gr.addColorStop(0, '#d8f2ff'); gr.addColorStop(0.45, '#3aa9ff'); gr.addColorStop(1, '#0a4fa8'); ctx.shadowColor = 'rgba(60,170,255,0.95)'; }
+          else { gr.addColorStop(0, '#ffd3e6'); gr.addColorStop(0.45, '#ff4f93'); gr.addColorStop(1, '#b3004b'); ctx.shadowColor = 'rgba(255,60,140,0.95)'; }
+          ctx.shadowBlur = 10;
           ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0; ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke();
-          ctx.fillStyle = '#fff'; ctx.font = '900 10px Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('+' + b.value, x, y + 3.5);
+          ctx.fillStyle = '#fff'; ctx.font = '900 10px Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.kind === 'cure' ? '✚' : '+' + b.value, x, y + 3.5);
           bubbleHits.push({ id: b.id, x, y });
         }
       }
@@ -231,7 +243,7 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
         if (q.t > 0.9) { pops.splice(i, 1); continue; }
         ctx.globalAlpha = 1 - q.t / 0.9; ctx.fillStyle = '#ffd1e6'; ctx.strokeStyle = '#7a0030'; ctx.lineWidth = 2;
         ctx.font = '900 13px Roboto, sans-serif'; ctx.textAlign = 'center';
-        ctx.strokeText(`+${q.v} DNA`, q.x, q.y - 16 - q.t * 24); ctx.fillText(`+${q.v} DNA`, q.x, q.y - 16 - q.t * 24);
+        const txt = q.v < 0 ? '💉 −1,2 %' : `+${q.v} DNA`; ctx.strokeText(txt, q.x, q.y - 16 - q.t * 24); ctx.fillText(txt, q.x, q.y - 16 - q.t * 24);
         ctx.globalAlpha = 1;
       }
       raf = requestAnimationFrame(frame);
@@ -286,7 +298,7 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       const hit = bubbleHits.find((b) => Math.hypot(b.x - x, b.y - y) < 14);
       if (hit && L.mode === 'play') {
         const bb = st.game?.bubbles.find((b) => b.id === hit.id);
-        if (bb) pops.push({ x: hit.x, y: hit.y, v: bb.value, t: 0 });
+        if (bb) pops.push({ x: hit.x, y: hit.y, v: bb.kind === 'cure' ? -1 : bb.value, t: 0 });
         st.collect(hit.id);
         return;
       }

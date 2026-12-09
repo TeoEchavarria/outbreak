@@ -25,10 +25,9 @@ fam('s_cardio', 'Cardio y órganos', 'Heart & organs', ['hemorrhage', 'organfail
 fam('s_immune', 'Inmunes', 'Immune', ['immunodef', 'cysts', 'necrosis']);
 // Habilidades
 fam('a_climate', 'Clima', 'Climate', ['heat1', 'heat2', 'cold1', 'cold2', 'arid1', 'arid2', 'adapt'], '#e8b923');
-fam('a_drug', 'Fármacos', 'Drugs', ['drug1', 'drug2', 'drug3', 'antibiotic']);
-fam('a_genetic', 'Genética', 'Genetics', ['genetic1', 'genetic2', 'genetic3', 'sabotage', 'dodge']);
-fam('a_stealth', 'Sigilo', 'Stealth', ['stealth1', 'stealth2', 'hide', 'quarantine', 'smuggle', 'airfilter']);
-fam('a_mutation', 'Mutación', 'Mutation', ['mutation', 'fastmut']);
+fam('a_cure', 'Contra la cura', 'Against the cure', ['drug1', 'drug2', 'drug3', 'antibiotic', 'genetic1', 'genetic2', 'genetic3', 'sabotage', 'dodge']);
+fam('a_stealth', 'Sigilo y mutación', 'Stealth & mutation', ['stealth1', 'stealth2', 'hide', 'quarantine', 'smuggle', 'airfilter', 'mutation', 'fastmut']);
+fam('a_dna', 'ADN', 'DNA', ['metabolic', 'catalytic', 'ionised']);
 // Especiales
 fam('n_trojan', 'Troyanos', 'Trojans', ['trojan1', 'trojan2', 'trojan3', 'roamers1', 'roamers2']);
 fam('n_mind', 'Mente', 'Mind', ['breach', 'aggression', 'hallucinations', 'psychosis', 'brainhemorrhage', 'control', 'transcend']);

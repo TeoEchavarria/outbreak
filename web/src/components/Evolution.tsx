@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Fit from './Fit';
 import { DEVOLVE_REFUND, canBuy, canDevolve, costOf, excludedBy, missingRequirements, visibility } from '../game/engine';
 import { PATHOGENS, type PathogenType } from '../game/levels';
 import type { Effects, GameState, UpgradeCat } from '../game/types';
@@ -9,6 +10,7 @@ import { useStore } from '../store';
 import { TRAIT_LABEL, geneHint } from '../game/traits';
 import { FAMILY_LABEL, familyOf, forkSiblings, isVisibleGene } from '../game/families';
 import { useTr } from '../useTr';
+import * as audio from '../game/audio';
 
 export const ICONS: Record<string, string> = {
   surfaces: '🧴', tourism: '🧳', sewage: '🚽', cargo: '📦', transplant: '🏥', bats: '🦇', pets: '🐕', migrants: '🚶',
@@ -47,7 +49,7 @@ export interface Hive {
   Hu: number;
 }
 
-export function hiveLayout(cat: UpgradeCat, pathogen = ''): Hive {
+export function hiveLayout(cat: UpgradeCat, pathogen = '', aspect = 2.4): Hive {
   const items = UPGRADES.filter((u) => u.cat === cat && (!u.only || u.only === pathogen));
   const ids = new Set(items.map((u) => u.id));
   const fams = new Map<string, typeof items>();
@@ -89,13 +91,13 @@ export function hiveLayout(cat: UpgradeCat, pathogen = ''): Hive {
     const rel = arr.map(([id, [c, r]]) => [id, c - dc0, r - minR] as [string, number, number]);
     rels.set(f, { rel, w: Math.max(...rel.map((e) => e[1])) + 1, h: Math.max(...rel.map((e) => e[2])) + 1 });
   }
-  // columnas de racimos: la que mas se acerque a un tablero ancho (~2.7:1) segun el tamano medio de los racimos
+  // columnas de racimos: la que mas se acerque a la proporcion del area disponible segun el tamano medio de los racimos
   const avgW = order.reduce((s2, f) => s2 + rels.get(f)!.w, 0) / order.length + 1;
   const avgH = order.reduce((s2, f) => s2 + rels.get(f)!.h, 0) / order.length + 1;
   let gcols = 1, bestErr = Infinity;
   for (let g2 = 1; g2 <= order.length; g2++) {
     const asp = (g2 * avgW * 0.75) / (Math.ceil(order.length / g2) * avgH * 0.866);
-    const err = Math.abs(Math.log(asp / 2.7));
+    const err = Math.abs(Math.log(asp / aspect));
     if (err < bestErr) { bestErr = err; gcols = g2; }
   }
   const grows = Math.ceil(order.length / gcols);
@@ -130,7 +132,7 @@ export function hiveLayout(cat: UpgradeCat, pathogen = ''): Hive {
     const [c, r] = k.split(',').map(Number);
     for (const [nc, nr] of nb(c, r)) if (!occ.has(key(nc, nr)) && nc >= 0 && nr >= 0) ghostSet.add(key(nc, nr));
   }
-  const all = [...at.values(), ...[...ghostSet].map((k) => k.split(',').map(Number) as [number, number])];
+  const all = [...at.values()];
   let minC = Math.min(...all.map((x) => x[0])); const minR = Math.min(...all.map((x) => x[1]));
   if (minC & 1) minC -= 1;
   const maxC = Math.max(...all.map((x) => x[0])), maxR = Math.max(...all.map((x) => x[1]));
@@ -140,7 +142,7 @@ export function hiveLayout(cat: UpgradeCat, pathogen = ''): Hive {
   const toPos = (c: number, r: number) => ({ x: (c - minC) * 0.75 + 0.5, y: (r - minR + ((c - minC) & 1 ? 0.5 : 0) + 0.5) * 0.866 });
   const pos = new Map<string, { x: number; y: number }>();
   for (const [id, [c, r]] of at) pos.set(id, toPos(c, r));
-  const ghosts = [...ghostSet].map((k) => { const [c, r] = k.split(',').map(Number); return toPos(c, r); });
+  const ghosts = [...ghostSet].map((k) => k.split(',').map(Number) as [number, number]).filter(([c, r]) => c >= minC && c <= maxC && r >= minR && r <= maxR).map(([c, r]) => toPos(c, r));
   const famMax = new Map<string, number>();
   for (const u of items) { const f = familyOf(u.id); famMax.set(f, Math.max(famMax.get(f) ?? 1, depth.get(u.id) ?? 1)); }
   return { items, pos, ghosts, depth, famMax, Wu, Hu };
@@ -151,7 +153,7 @@ const FX_LABEL: Record<keyof Effects, [string, number]> = {
   lethality: ['stat.lethality', 1000], heatRes: ['stat.heatRes', 100], coldRes: ['stat.coldRes', 100], drugRes: ['stat.drugRes', 100], antiCure: ['stat.antiCure', 100], stealth: ['stat.stealth', 100],
   airborne: ['stat.airborne', 100], water: ['stat.water', 100], vector: ['stat.vector', 100], animal: ['stat.animal', 100], crowd: ['stat.crowd', 100], medical: ['stat.medical', 100],
   aridRes: ['stat.aridRes', 100], evade: ['stat.evade', 100], smuggle: ['stat.smuggle', 100], mutRate: ['stat.mutRate', 100],
-  abilPower: ['stat.abilPower', 100], abilCd: ['stat.abilCd', 1], revive: ['stat.revive', 100], structDna: ['stat.structDna', 100], structBoost: ['stat.structBoost', 100],
+  bubbleBonus: ['stat.bubbleBonus', 1], cureBubble: ['stat.cureBubble', 1], refundBonus: ['stat.refundBonus', 100], abilPower: ['stat.abilPower', 100], abilCd: ['stat.abilCd', 1], revive: ['stat.revive', 100], structDna: ['stat.structDna', 100], structBoost: ['stat.structBoost', 100],
 };
 
 export function Evolution({ g }: { g: GameState }) {
@@ -160,13 +162,23 @@ export function Evolution({ g }: { g: GameState }) {
   const buyUpgrade = useStore((s) => s.buyUpgrade);
   const devolveUpgrade = useStore((s) => s.devolveUpgrade);
   const areaRef = useRef<HTMLDivElement>(null);
-  const prevVis = useRef<Set<string>>(new Set());
+
   const [tab, setTab] = useState<Tab>('transmission');
   const [sel, setSel] = useState<string | null>(null);
+  const [size, setSize] = useState({ w: 1000, h: 440 });
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setSize({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, [tab]);
   const [flash, setFlash] = useState<{ id: string; kind: 'ok' | 'no' } | null>(null);
   const tryBuy = (id: string) => {
     const ok = canBuy(g, id);
     if (ok) buyUpgrade(id);
+    audio.sfx(ok ? 'buy' : 'error');
     setFlash({ id, kind: ok ? 'ok' : 'no' });
     setTimeout(() => setFlash(null), 650);
   };
@@ -176,8 +188,11 @@ export function Evolution({ g }: { g: GameState }) {
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, g.points, g.upgrades.length]);
-  const lay = useMemo(() => (tab === 'disease' ? null : hiveLayout(tab, g.pathogen)), [tab, g.pathogen]);
-  const visible = useMemo(() => new Set((lay?.items ?? []).filter((u) => isVisibleGene(g.upgrades, u.requires, u.id)).map((u) => u.id)), [lay, g.upgrades]);
+  const aspect = Math.round((size.w / Math.max(1, size.h)) * 5) / 5;
+  const lay = useMemo(() => (tab === 'disease' ? null : hiveLayout(tab, g.pathogen, aspect)), [tab, g.pathogen, aspect]);
+  // el tamano del hexagono se ajusta al area: todo cabe, nunca hay scroll
+  const hw = lay ? Math.max(40, Math.min(112, Math.floor(Math.min(size.w / lay.Wu, size.h / lay.Hu) * 0.97))) : 90;
+  const visible = useMemo(() => new Set((lay?.items ?? []).filter((u) => g.labReveal || isVisibleGene(g.upgrades, u.requires, u.id)).map((u) => u.id)), [lay, g.upgrades, g.upgrades.length, g.labReveal]);
   // ranuras vacias donde crecera algo: celdas de genes ocultos pegadas a uno visible
   const ghostCells = useMemo(() => {
     if (!lay) return [] as { x: number; y: number }[];
@@ -189,17 +204,6 @@ export function Evolution({ g }: { g: GameState }) {
     }
     return out;
   }, [lay, visible]);
-  // al aparecer genes nuevos, la vista se desplaza suavemente hasta ellos
-  useEffect(() => {
-    const fresh = [...visible].filter((id) => !prevVis.current.has(id));
-    if (prevVis.current.size > 0 && fresh.length) areaRef.current?.querySelector(`[data-gid="${fresh[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-    prevVis.current = visible;
-  }, [visible]);
-  useEffect(() => { prevVis.current = new Set(); }, [tab]);
-  const pan = useRef<{ x: number; y: number; sl: number; st: number; on: boolean } | null>(null);
-  const startPan = (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest('button')) return; const el = areaRef.current!; pan.current = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop, on: true }; };
-  const movePan = (e: React.PointerEvent) => { const p = pan.current; if (!p?.on) return; const el = areaRef.current!; el.scrollLeft = p.sl - (e.clientX - p.x); el.scrollTop = p.st - (e.clientY - p.y); };
-  const endPan = () => { if (pan.current) pan.current.on = false; };
   const isSpecial = !!PATHOGENS[g.pathogen as PathogenType]?.special;
   const TABS: Tab[] = isSpecial ? ['disease', 'transmission', 'symptom', 'ability', 'special'] : ['disease', 'transmission', 'symptom', 'ability'];
   const up = sel ? UPGRADE_BY_ID.get(sel) : null;
@@ -240,7 +244,7 @@ export function Evolution({ g }: { g: GameState }) {
         </>
       ) : (
         <>
-          <div className="evo-area" ref={areaRef} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerLeave={endPan}>
+          <div className="evo-area" ref={areaRef} style={{ ['--hw' as string]: hw + 'px' } as React.CSSProperties}>
             <div className="hive" style={{ width: `calc(var(--hw) * ${lay!.Wu})`, height: `calc(var(--hw) * ${lay!.Hu})` }}>
               {ghostCells.map((p, i) => (
                 <span key={'g' + i} className="ghosthex" style={{ left: `calc(var(--hw) * ${p.x})`, top: `calc(var(--hw) * ${p.y})`, width: 'calc(var(--hw) * 0.985)' }} />
@@ -273,6 +277,7 @@ export function Evolution({ g }: { g: GameState }) {
             </div>
           </div>
           <div className="evo-side dark">
+            <Fit mode="fill" origin="top left" style={{ alignItems: 'flex-start', justifyContent: 'flex-start' }}>
             {up ? (
               <>
                 <h3>{up.name[lang]}</h3>
@@ -307,7 +312,7 @@ export function Evolution({ g }: { g: GameState }) {
                   <>
                     <p style={{ color: '#8dffa8', fontWeight: 700 }}>✔ {tr('up.owned')}</p>
                     {canDevolve(g, up.id)
-                      ? <button className="silver buy" onClick={() => devolveUpgrade(up.id)}>↩ {tr('up.devolve')} (+{Math.round((g.spent?.[up.id] ?? 0) * DEVOLVE_REFUND)} 🧬)</button>
+                      ? <button className="silver buy" onClick={() => devolveUpgrade(up.id)}>↩ {tr('up.devolve')} (+{Math.round((g.spent?.[up.id] ?? 0) * (DEVOLVE_REFUND + g.stats.refundBonus))} 🧬)</button>
                       : g.spent?.[up.id] !== undefined && <div className="need">{tr('up.devolveNote')}</div>}
                   </>
                 ) : (
@@ -327,6 +332,7 @@ export function Evolution({ g }: { g: GameState }) {
                 <p style={{ opacity: 0.75, marginTop: 10 }}>{tr('up.genes')}: {Math.round((g.upgrades.length / UPGRADES.filter((x) => !x.only || x.only === g.pathogen).length) * 100)} %</p>
               </>
             )}
+            </Fit>
           </div>
         </>
       )}

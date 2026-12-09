@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
-import { buy, castAbility, collectBubble, devolve, newGame, step, type NewGameOptions } from './game/engine';
+import { buy, castAbility, collectBubble, devolve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
 import { LEVELS, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
 import { WORLD as W } from './game/world';
+import * as audio from './game/audio';
 
 const SAVE_KEY = 'outbreak:save:v1';
 const PROG_KEY = 'outbreak:progress:v1';
@@ -49,6 +50,8 @@ interface Store {
   game: GameState | null;
   version: number;
   speed: number; // 0 = pausa
+  audioOn: boolean;
+  toggleAudio: () => void;
   viewMode: 'flat' | 'globe';
   setViewMode: (m: 'flat' | 'globe') => void;
   armed: string | null;
@@ -68,6 +71,8 @@ interface Store {
   setLang: (l: Lang) => void;
   go: (s: Screen) => void;
   startSetup: (s: PendingSetup, next?: Screen) => void;
+  startLab: (pathogen: PathogenType) => void;
+  labDo: (fn: (g: GameState) => void) => void;
   updateSetup: (p: Partial<PendingSetup>) => void;
   pickStart: (id: string) => void;
   continueGame: () => void;
@@ -90,6 +95,8 @@ export const useStore = create<Store>((set, get) => ({
   game: null,
   version: 0,
   speed: 1,
+  audioOn: audio.isEnabled(),
+  toggleAudio: () => { const on = !get().audioOn; audio.setEnabled(on); set({ audioOn: on }); },
   viewMode: read<string>(VIEW_KEY, 'flat') === 'globe' ? 'globe' : 'flat',
   setViewMode: (viewMode) => { write(VIEW_KEY, viewMode); set({ viewMode, hover: null }); },
   armed: null,
@@ -110,6 +117,19 @@ export const useStore = create<Store>((set, get) => ({
   setLang: (lang) => { write(LANG_KEY, lang); document.documentElement.lang = lang; set({ lang }); },
   go: (screen) => set({ screen }),
   startSetup: (setup, next = 'name') => set({ setup, screen: next }),
+
+  // Laboratorio: partida de pruebas con todo comprado y un estado de mitad de juego, ajustable desde el panel
+  startLab: (pathogen) => {
+    const game = newGame(W, { name: 'Laboratorio', startId: 'USA', difficulty: 'normal', autoCollect: false, pathogen });
+    game.sandbox = true;
+    labBuyAll(game);
+    labApply(game, W, { infected: 38, dead: 6, cure: 42, detected: 75, measures: 45, airClosed: 25, seaClosed: 15, landClosed: 20, points: 480, day: 320 });
+    set({ game, screen: 'game', speed: 0, selected: null, upgradesOpen: false, newsOpen: false, version: 0, newRecord: false, earnedStars: 0, armed: null });
+  },
+  labDo: (fn) => {
+    const { game } = get();
+    if (game) { fn(game); set((s) => ({ version: s.version + 1 })); }
+  },
   updateSetup: (p) => set((s) => (s.setup ? { setup: { ...s.setup, ...p } } : {})),
 
   pickStart: (startId) => {
@@ -135,7 +155,7 @@ export const useStore = create<Store>((set, get) => ({
     step(game, W);
     if (game.status !== 'playing') {
       onFinish(game, set, get);
-    } else if (game.tick % 10 === 0) write(SAVE_KEY, game);
+    } else if (game.tick % 10 === 0 && !game.sandbox) write(SAVE_KEY, game);
     set((s) => ({ version: s.version + 1 }));
   },
 
@@ -143,24 +163,24 @@ export const useStore = create<Store>((set, get) => ({
 
   buyUpgrade: (id) => {
     const { game } = get();
-    if (game && buy(game, id)) { write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
+    if (game && buy(game, id)) { if (!game.sandbox) write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
   },
 
   devolveUpgrade: (id) => {
     const { game } = get();
-    if (game && devolve(game, id)) { write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
+    if (game && devolve(game, id)) { if (!game.sandbox) write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
   },
 
   collect: (id) => {
     const { game } = get();
-    if (game && collectBubble(game, id) > 0) set((s) => ({ version: s.version + 1 }));
+    if (game && game.bubbles.some((b) => b.id === id)) { collectBubble(game, id); set((s) => ({ version: s.version + 1 })); }
   },
 
   select: (selected) => {
     const st = get();
     if (st.armed && selected !== null && st.game) {
       const err = castAbility(st.game, W, st.armed, selected);
-      if (!err) write(SAVE_KEY, st.game);
+      if (!err && !st.game.sandbox) write(SAVE_KEY, st.game);
       set((s) => ({ version: s.version + 1, armed: err ? st.armed : null, toast: err ? { k: err, t: Date.now() } : null }));
       return;
     }
@@ -173,7 +193,7 @@ export const useStore = create<Store>((set, get) => ({
   quitToMenu: () => {
     set({ armed: null });
     const { game } = get();
-    if (game && game.status === 'playing') write(SAVE_KEY, game);
+    if (game && game.status === 'playing' && !game.sandbox) write(SAVE_KEY, game);
     set({ screen: 'menu', speed: 0 });
   },
 
@@ -201,4 +221,4 @@ export function isLevelUnlocked(progress: Progress, id: number): boolean {
   return id === 1 || (progress.stars[id - 1] ?? 0) > 0;
 }
 
-if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __store: typeof useStore }).__store = useStore;
+if (import.meta.env.DEV && typeof window !== "undefined") { (window as unknown as { __store: typeof useStore }).__store = useStore; (window as unknown as { __audio: typeof audio }).__audio = audio; }

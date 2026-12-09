@@ -12,6 +12,9 @@ import { TraitChips } from './TraitChips';
 import Legend from './Legend';
 import AbilityBar from './AbilityBar';
 import DnaCounter from './DnaCounter';
+import { useDnaSounds } from './useDnaSounds';
+import Fit from './Fit';
+import LabPanel from './LabPanel';
 import { UPGRADE_BY_ID } from '../game/upgrades';
 import type { GameState, NewsItem } from '../game/types';
 
@@ -44,6 +47,7 @@ export default function GameScreen() {
   const setLayer = useStore((s) => s.setLayer);
   const hover = useStore((s) => s.hover);
   const armed = useStore((s) => s.armed);
+  const audioOn = useStore((s) => s.audioOn);
   const selected = useStore((s) => s.selected);
   const quit = useStore((s) => s.quitToMenu);
   const setLang = useStore((s) => s.setLang);
@@ -51,6 +55,7 @@ export default function GameScreen() {
   const [menu, setMenu] = useState(false);
   const [lastSpeed, setLastSpeed] = useState(1);
   const [endClosed, setEndClosed] = useState(false);
+  useDnaSounds(g);
   const over = g.status !== 'playing';
   const lv = g.level ? LEVELS.find((l) => l.id === g.level) : null;
 
@@ -85,6 +90,7 @@ export default function GameScreen() {
       else if (e.key >= '1' && e.key <= '4') setSpeed([1, 2, 4, 8][Number(e.key) - 1]);
       else if (e.key === 'u' || e.key === 'U') toggleUpgrades();
       else if (e.key === 'n' || e.key === 'N') toggleNews();
+      else if (e.key === 'm' || e.key === 'M') useStore.getState().toggleAudio();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -126,10 +132,12 @@ export default function GameScreen() {
           <button className={layer === 'response' ? 'on' : ''} onClick={() => setLayer('response')}>{tr('hud.layer.response')}</button>
           <button className={layer === 'wealth' ? 'on' : ''} onClick={() => setLayer('wealth')}>{tr('hud.layer.wealth')}</button>
           <ViewToggle />
+          <button onClick={() => useStore.getState().toggleAudio()} title={tr('audio.on')}>{audioOn ? '🔊' : '🔇'}</button>
         </div>
         {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
         <Legend />
         <AbilityBar />
+        {g.sandbox && <LabPanel />}
 
         <div className="bl">
           <DnaCounter g={g} />
@@ -156,19 +164,26 @@ export default function GameScreen() {
       {newsOpen && (
         <div className="modal" onClick={() => toggleNews(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h2>📰 {tr('news.title')}</h2>
-            <div className="newslist">{g.news.map((n, i) => <div key={i}><small>{tr('hud.day')} {n.t}</small>{newsText(n, tr, lang)}</div>)}</div>
-            <div style={{ marginTop: 12, textAlign: 'right' }}><button className="silver small" onClick={() => toggleNews(false)}>{tr('up.close')}</button></div>
+            <Fit maxVh={78}>
+              <h2>📰 {tr('news.title')}</h2>
+              <div className="newslist">{g.news.slice(-12).map((n, i) => <div key={i}><small>{tr('hud.day')} {n.t}</small>{newsText(n, tr, lang)}</div>)}</div>
+              <div style={{ marginTop: 12, textAlign: 'right' }}><button className="silver small" onClick={() => toggleNews(false)}>{tr('up.close')}</button></div>
+            </Fit>
           </div>
         </div>
       )}
       {menu && (
         <div className="modal">
-          <div className="sheet" style={{ width: 'min(380px, 90vw)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <h2>{tr('hud.menu')}</h2>
-            <button className="silver" onClick={() => setMenu(false)}>{tr('hud.play')}</button>
-            <button className="silver" onClick={() => setLang(lang === 'es' ? 'en' : 'es')}>🌐 {tr('lang')}</button>
-            <button className="silver" onClick={() => { resume.current = 0; setMenu(false); quit(); }}>{tr('menu.back')}</button>
+          <div className="sheet" style={{ width: 'min(380px, 90vw)' }}>
+            <Fit maxVh={78}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <h2>{tr('hud.menu')}</h2>
+                <button className="silver" onClick={() => setMenu(false)}>{tr('hud.play')}</button>
+                <button className="silver" onClick={() => setLang(lang === 'es' ? 'en' : 'es')}>🌐 {tr('lang')}</button>
+                <button className="silver" onClick={() => useStore.getState().toggleAudio()}>{audioOn ? '🔊 ' + tr('audio.on') : '🔇 ' + tr('audio.off')}</button>
+                <button className="silver" onClick={() => { resume.current = 0; setMenu(false); quit(); }}>{tr('menu.back')}</button>
+              </div>
+            </Fit>
           </div>
         </div>
       )}
@@ -216,11 +231,13 @@ function WorldSheet({ g, onClose, lvText, prog, info }: { g: GameState; onClose:
   return (
     <div className="modal" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>🌍 {tr('world.title')} · {g.name} <small style={{ opacity: 0.6, fontSize: 14 }}>({info})</small></h2>
-        {lvText && <div className="kv"><span>🎯 {lvText}</span><b>{Math.round(prog * 100)}%</b></div>}
-        {rows.map(([k, v]) => <div className="kv" key={k}><span>{k}</span><b>{v}</b></div>)}
-        <Chart g={g} />
-        <div style={{ marginTop: 12, textAlign: 'right' }}><button className="silver small" onClick={onClose}>{tr('up.close')}</button></div>
+        <Fit maxVh={78}>
+          <h2>🌍 {tr('world.title')} · {g.name} <small style={{ opacity: 0.6, fontSize: 14 }}>({info})</small></h2>
+          {lvText && <div className="kv"><span>🎯 {lvText}</span><b>{Math.round(prog * 100)}%</b></div>}
+          {rows.map(([k, v]) => <div className="kv" key={k}><span>{k}</span><b>{v}</b></div>)}
+          <Chart g={g} />
+          <div style={{ marginTop: 12, textAlign: 'right' }}><button className="silver small" onClick={onClose}>{tr('up.close')}</button></div>
+        </Fit>
       </div>
     </div>
   );
@@ -260,6 +277,7 @@ function EndScreen({ g, onView }: { g: GameState; onView: () => void }) {
   return (
     <div className="modal">
       <div className="sheet endcard" style={{ width: 'min(620px, 94vw)' }}>
+        <Fit maxVh={80}>
         <h1 className={won ? 'win' : 'lose'}>{won ? tr('end.win') : tr('end.lose')}</h1>
         <p>{text}</p>
         {won && lv && <div className="stars">{'★'.repeat(earned)}<span style={{ opacity: 0.25 }}>{'★'.repeat(3 - earned)}</span></div>}
@@ -277,6 +295,7 @@ function EndScreen({ g, onView }: { g: GameState; onView: () => void }) {
           <button className="silver small blue" onClick={onView}>{tr('end.view')}</button>
           <button className="silver small" onClick={() => goScreen('menu')}>{tr('hud.menu')}</button>
         </div>
+        </Fit>
       </div>
     </div>
   );
