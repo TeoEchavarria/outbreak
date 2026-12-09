@@ -157,10 +157,9 @@ export default function GameScreen() {
           <ViewToggle />
           <button onClick={() => useStore.getState().toggleAudio()} title={tr('audio.on')}>{audioOn ? '🔊' : '🔇'}</button>
         </div>
-        {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
         <Legend />
         <AbilityBar />
-        {!anyOpen && <div className="leftdock"><WorldIntel g={g} /><PulseBar g={g} /></div>}
+        {!anyOpen && <div className="leftdock"><WorldIntel g={g} /><PulseBar g={g} />{cIdx !== null && <CountryCard idx={cIdx} g={g} />}</div>}
         {g.card && (
           <div className="cardmodal" onClick={(e) => e.stopPropagation()}>
             <h2>{CARD_DECK[g.card.deck].headline[lang]}</h2>

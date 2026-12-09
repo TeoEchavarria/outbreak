@@ -151,7 +151,7 @@ h1, h2, h3, p { margin: 0; }
 .stack { height: 7px; display: flex; border-radius: 4px; overflow: hidden; margin: 0 8px 8px; background: rgba(255, 255, 255, 0.12); }
 .stack i { display: block; height: 100%; } .stack .h { background: #5fd06c; } .stack .i { background: #ff2a46; } .stack .d { background: #0c0306; }
 .cure-meter { height: 6px; background: rgba(255, 255, 255, 0.14); border-radius: 3px; margin: 0 10px 8px; overflow: hidden; } .cure-meter i { display: block; height: 100%; background: linear-gradient(90deg, #2ea8ff, #7be0ff); }
-.ctry { position: absolute; left: 238px; top: 64px; z-index: 7; background: rgb(10, 28, 46) !important; width: 270px; padding: 12px 14px; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.ctry { position: absolute; left: 12px; top: 64px; z-index: 7; background: rgb(10, 28, 46) !important; width: 270px; padding: 12px 14px; font-size: 14px; line-height: 1.5; pointer-events: none; }
 .ctry h3 { font-size: 20px; margin-bottom: 4px; }
 .ctry .bar3 { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 6px 0 8px; background: rgba(255, 255, 255, 0.12); }
 .ctry .row { display: flex; justify-content: space-between; gap: 8px; }
@@ -424,3 +424,10 @@ a.silver.small { display: inline-flex; align-items: center; justify-content: cen
 .fb textarea { width: 100%; resize: none; border-radius: 6px; padding: 8px; font: inherit; }
 .fb-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .fb-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .fb-done { text-align: center; font-weight: 800; color: #1f9d57; } .fb-err { color: #c40d38; text-align: center; margin: 0; }
+
+/* dock compacto: contadores y pulsos en filas de iconos; el inspector va DENTRO de la columna (no se superpone al mapa) */
+.leftdock .intel { flex-direction: row; gap: 4px; } .leftdock .intel button { flex: 1; min-width: 0; padding: 3px 4px; text-align: center; } .leftdock .intel small { display: none; }
+.leftdock .pulsebar { flex-direction: row; flex-wrap: wrap; gap: 4px; } .leftdock .pulsebar button { flex: 1; width: auto; min-width: 0; padding: 3px 4px; text-align: center; } .leftdock .pulsebar .lbl { display: none; }
+.leftdock .pulsebar .pb-info { flex-basis: 100%; }
+.leftdock .ctry { position: static; width: 100%; left: auto; top: auto; padding: 8px 10px; font-size: 13px; line-height: 1.35; box-sizing: border-box; }
+.leftdock .ctry h3 { font-size: 17px; } .leftdock .ctry .chips { gap: 4px; }
