@@ -55,3 +55,7 @@
 - [x] Anti-bots: firewall + robots.txt + cabeceras/CSP + validación del ranking (nonce firmado, tiempo mínimo, eventos humanos, tasa).
 - [ ] BotID/Turnstile en el endpoint del ranking cuando se despliegue el servidor.
 - [~] Ranking en Vercel: funciones `web/api/{nonce,run,ranking}.mjs` (pool Mongo reutilizado, nonce único en colección `used_nonces` con TTL). Variables ya creadas en el proyecto: `RANKING_SECRET` (sensible), `MONGODB_DB=outbreak`, `VITE_RANKING_URL=/api`. **Falta `MONGODB_URI`** (copiar `MONGO_URI` de memo/.env; Atlas debe permitir las IPs de Vercel).
+
+## Revisión anti-bots (2026-12-09)
+Probado en producción: curl/GPTBot → 429 (desafío); inundar /api/nonce 40× → 429 siempre; navegador automatizado (Puppeteer) → 403 por BotID en /api/nonce, /api/run y /api/feedback; DELETE → 405; GET /api/ranking → 200.
+Pendiente / límites: (1) Plan Hobby: solo 1 regla de rate-limit y la API del firewall devolvió 402 al intentar activar `botIdEnabled`, reglas OWASP o un límite específico de /api: activar a mano en el panel (Firewall → Rules → Vercel BotID / OWASP) o pasar a Pro. (2) El rate-limit global (300/min) sigue como única regla; los limitadores en memoria de las funciones son por instancia. (3) Probar manualmente en un navegador real: enviar un comentario y una partida al ranking (la automatización no puede, porque BotID la bloquea, que es lo deseado).

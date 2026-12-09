@@ -47,7 +47,16 @@ Balance is tuned with bots, not guesses: `npx vite-node scripts/sim_pace.ts` (pa
 Design docs live in [`web/docs/`](web/docs): [SPEC](web/docs/SPEC.md) · [MATH](web/docs/MATH.md) (LaTeX) · [BALANCE](web/docs/BALANCE.md) · [RESEARCH](web/docs/RESEARCH.md) (with verified / unverified flags) · [TODO](web/docs/TODO.md) · [CHANGELOG](web/docs/CHANGELOG.md).
 
 ## 🌐 Deploy and bot protection
-The game is a static site (`web/`, build `npm run build`, output `dist`, config in [`web/vercel.json`](web/vercel.json)). Anti-bot layers: Vercel Firewall (Bot Protection / challenge), `robots.txt` blocking known AI crawlers and scrapers (only stops bots that obey it), security headers + CSP, and for the optional ranking server ([`web/server/`](web/server), MongoDB, `MONGODB_URI` and `RANKING_SECRET` **only as environment variables**): signed one-time nonces, minimum real play time, proof of trusted (human) input events, per-IP rate limits and score caps. Without `VITE_RANKING_URL` the ranking is local only.
+The game is a static site (`web/`, build `npm run build`, output `dist`, config in [`web/vercel.json`](web/vercel.json)) plus three small serverless functions in [`web/api/`](web/api) (ranking, signed nonce, feedback) backed by MongoDB (`MONGODB_URI`, `MONGODB_DB`, `RANKING_SECRET` **only as environment variables**). Without `VITE_RANKING_URL` the ranking is local only.
+Layers against bots (tested on the live site):
+1. **Vercel Firewall**: Bot Protection (JS challenge), AI-bots deny, per-IP rate limit. Plain `curl` or crawler requests get an HTTP 429 challenge before reaching the app.
+2. **Vercel BotID** on every `/api` write route (`api/_guard.mjs` + `initBotId`): automated browsers (even headless Chrome driven by Puppeteer) get HTTP 403.
+3. **Per-route checks**: signed one-time nonces stored in MongoDB (replay-proof), minimum play/typing time, trusted-input evidence, score caps, hidden **honeypot** field on the feedback form, length/link limits, no personal data stored.
+4. `robots.txt` (blocks known AI crawlers; only stops bots that obey it), security headers and CSP.
+Limits worth knowing: client-side "human" signals can be faked by a determined attacker, so the real barrier is Vercel's server-side classification; on the Hobby plan only one rate-limit rule is allowed.
+
+## 💬 Feedback and source
+The 🐙 GitHub button and the 💬 quick-feedback button live in the main menu, the About screen and the in-game menu. Feedback goes to MongoDB (collection `feedback`) or, always available, opens a pre-filled GitHub issue.
 
 ## 🧾 What is verified and what is an approximation
 - Population, GDP, health spending, urbanization and air traffic come from the World Bank (population 2025); borders and flags from `mledoze/countries`; map from Natural Earth (`world-atlas`). See `web/scripts/build_data.py`.
