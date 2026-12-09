@@ -255,3 +255,12 @@ h1, h2, h3, p { margin: 0; }
 
 .cty.mk { stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
 .cty.mk:hover { stroke-width: 2; }
+
+.abilbar { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); display: flex; gap: 8px; max-width: 70vw; flex-wrap: wrap; justify-content: center; }
+.abil { display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 6px 10px; border-radius: 8px; border: 1px solid #36b4d6; background: rgba(4, 28, 46, 0.9); color: #fff; font-weight: 700; box-shadow: 0 0 10px rgba(54, 180, 214, 0.35); }
+.abil .ai { font-size: 22px; line-height: 1.1; } .abil .an { font-size: 12px; } .abil .ac { font-size: 11px; opacity: 0.85; }
+.abil.on { background: #36b4d6; color: #02202e; box-shadow: 0 0 16px #36b4d6; }
+.abil.cant:not(.on) { opacity: 0.55; filter: grayscale(0.4); }
+.armed-hint { position: absolute; top: 82px; left: 50%; transform: translateX(-50%); padding: 6px 16px; font-weight: 700; z-index: 12; animation: fadein 0.3s; }
+.abil-toast { position: absolute; top: 118px; left: 50%; transform: translateX(-50%); padding: 5px 14px; color: #ffb3b3; font-weight: 700; z-index: 12; }
+.game.armed .mapwrap, .game.armed .mapwrap canvas, .game.armed .cty { cursor: crosshair; }

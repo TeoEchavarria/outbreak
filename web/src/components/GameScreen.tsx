@@ -10,6 +10,7 @@ import { Evolution } from './Evolution';
 import MapStage, { ViewToggle } from './MapStage';
 import { TraitChips } from './TraitChips';
 import Legend from './Legend';
+import AbilityBar from './AbilityBar';
 import { UPGRADE_BY_ID } from '../game/upgrades';
 import type { GameState, NewsItem } from '../game/types';
 
@@ -41,6 +42,7 @@ export default function GameScreen() {
   const layer = useStore((s) => s.layer);
   const setLayer = useStore((s) => s.setLayer);
   const hover = useStore((s) => s.hover);
+  const armed = useStore((s) => s.armed);
   const selected = useStore((s) => s.selected);
   const quit = useStore((s) => s.quitToMenu);
   const setLang = useStore((s) => s.setLang);
@@ -76,7 +78,7 @@ export default function GameScreen() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
-      if (e.key === 'Escape') { toggleUpgrades(false); toggleNews(false); setWorld(false); setMenu(false); return; }
+      if (e.key === 'Escape') { useStore.getState().arm(null); toggleUpgrades(false); toggleNews(false); setWorld(false); setMenu(false); return; }
       if (anyOpen && (e.code === 'Space' || (e.key >= '1' && e.key <= '4'))) return;
       if (e.code === 'Space') { e.preventDefault(); setSpeed(speed > 0 ? 0 : lastSpeed); }
       else if (e.key >= '1' && e.key <= '4') setSpeed([1, 2, 4, 8][Number(e.key) - 1]);
@@ -97,7 +99,7 @@ export default function GameScreen() {
   const info = PATHOGENS[g.pathogen as PathogenType];
 
   return (
-    <div className="game">
+    <div className={`game ${armed ? 'armed' : ''}`}>
       <MapStage mode="play" tint={upgradesOpen} />
       <div className="hud" style={{ display: upgradesOpen ? 'none' : undefined }}>
         <button className="gear" onClick={() => setMenu(true)} aria-label="menu">⚙</button>
@@ -126,6 +128,7 @@ export default function GameScreen() {
         </div>
         {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
         <Legend />
+        <AbilityBar />
 
         <div className="bl">
           <div className="cyanbox stat"><span>🧬 {tr('hud.dna')}</span><b>{g.points}</b></div>

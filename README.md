@@ -32,7 +32,7 @@ npx vitest run       # engine tests
 | **Campaign** | 13 levels with objectives (infect N countries, % infected, % dead, extinction) and 3 stars. Everything is unlocked. |
 
 ### Special plague types (original names, loosely inspired by Plague Inc.'s specials)
-Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, Shadow Plague, Alien Crystal (≈ *Xenolith*). Today they only change some engine rules; see **Help wanted**.
+Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, Shadow Plague, Alien Crystal (≈ *Xenolith*). Each one has its **own gene tree** (12-13 genes, extra tab in Evolution) and **active abilities** you arm and aim at a country on the map: *Trojan plane*, *Horde* / *Reanimate*, *Create colony* / *Travel*, *Vampire flight* / *Blood rage* / *Lair*, *Meteor* / *Crystal alignment* / *Shatter*. See `web/src/game/special_upgrades.ts` and `abilities.ts`.
 
 ## 🧪 What is verified and what is an approximation
 - Population, GDP, health spending, urbanization and air traffic come from the World Bank (latest available, population 2025); borders and flags from `mledoze/countries`; map from Natural Earth (`world-atlas`). See `web/scripts/build_data.py`.
@@ -40,8 +40,8 @@ Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, S
 - The Plague Inc. community wiki ([plagueinc.wiki.gg](https://plagueinc.wiki.gg)) documents the original's genes and special plagues. We used it only for ideas (e.g. *Air* genes helping in arid countries, *Water* genes in humid ones). Its pages carry an "may be outdated" notice, and the `DNA_Point` page was unavailable when we checked, so **the exact DNA rules of the original were not confirmed**.
 
 ## 🙋 Help wanted (great first contributions)
-1. **A gene tree per special plague** — the wiki shows each special has its own: Neurax *Trojan Planes*, Necroa *Zombie Horde / Reanimate*, Simian *Travel / Create Colony*, Shadow *Blood Rage / Lair / Therianthropy*, Xenolith *Meteor / Crystal Alignment / Shatter*. Ours share the standard tree. Use **original names and art**.
-2. **Active abilities** (clickable powers with cooldowns) on the map.
+1. **Balance and depth of the special trees** — the genes and abilities exist but are lightly tuned (no bot plays them yet). Add bots to `scripts/`, more genes, ability animations on the map, and a distinct win condition per special (e.g. Xenolith-style terraforming). Use **original names and art**.
+2. **Special-plague mechanics beyond abilities**: zombie decay, ape intelligence, vampire health, human responses.
 3. **DNA economy**: verify against the original and tune passive DNA / achievements / gene costs.
 4. **Country data**: add small countries missing from the 110 m map, or a higher-resolution map.
 5. **Globe mode polish** — a Google-Earth-style globe exists (drag to rotate, wheel to zoom, double-click to centre); needs GPU/perf tuning, pinch-zoom and nicer lighting.

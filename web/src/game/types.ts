@@ -47,9 +47,14 @@ export interface Effects {
   evade: number; // reduce el efecto de las medidas sanitarias
   smuggle: number; // filtra por fronteras cerradas
   mutRate: number; // probabilidad diaria extra de mutacion
+  abilPower: number; // fuerza de las habilidades activas
+  abilCd: number; // dias de enfriamiento que se restan a las habilidades
+  revive: number; // fraccion extra de muertos que reanima
+  structDna: number; // ADN diario extra por colonia/guarida
+  structBoost: number; // contagio local extra donde hay colonia/guarida
 }
 
-export type UpgradeCat = 'transmission' | 'symptom' | 'ability';
+export type UpgradeCat = 'transmission' | 'symptom' | 'ability' | 'special';
 
 export interface Upgrade {
   id: string;
@@ -59,6 +64,7 @@ export interface Upgrade {
   fx: Partial<Effects>;
   name: Bilingual;
   desc: Bilingual;
+  only?: string; // solo disponible para ese tipo de patogeno (arboles especiales)
 }
 
 export type Difficulty = 'casual' | 'normal' | 'brutal';
@@ -140,6 +146,9 @@ export interface GameState {
   history: { t: number; i: number; d: number; cure: number }[];
   nextId: number;
   dnaAcc?: number; // acumulador de ADN pasivo
+  abil?: Record<string, number>; // dia en que cada habilidad vuelve a estar lista
+  structs?: number[]; // paises con colonia/guarida
+  boost?: Record<number, number>; // paises con alineacion cristalina hasta el dia
   paid?: number; // genes comprados (sube el coste de los siguientes)
   flags: Record<string, number>;
   daily?: { inf: number; dead: number };

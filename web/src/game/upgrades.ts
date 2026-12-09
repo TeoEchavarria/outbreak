@@ -1,9 +1,11 @@
 import type { Effects, Upgrade, UpgradeCat } from './types';
+import { SPECIAL_UPGRADES } from './special_upgrades';
 
 export const BASE_STATS: Effects = {
   infectivity: 0.08, air: 1, sea: 1, land: 1, severity: 0, lethality: 0,
   heatRes: 0, coldRes: 0, drugRes: 0, antiCure: 0, stealth: 0,
   water: 0, vector: 0, animal: 0, crowd: 0, medical: 0, airborne: 0, aridRes: 0, evade: 0, smuggle: 0, mutRate: 0,
+  abilPower: 0, abilCd: 0, revive: 0, structDna: 0, structBoost: 0,
 };
 
 const u = (
@@ -12,6 +14,7 @@ const u = (
 ): Upgrade => ({ id, cat, cost, requires, fx, name: { es: es[0], en: en[0] }, desc: { es: es[1], en: en[1] } });
 
 export const UPGRADES: Upgrade[] = [
+  ...SPECIAL_UPGRADES,
   // ---- Transmision (19) ----
   u('contact', 'transmission', 5, [], { infectivity: 0.02 }, ['Contacto directo', 'Se transmite por el roce y las superficies.'], ['Direct contact', 'Spreads through touch and surfaces.']),
   u('surfaces', 'transmission', 10, ['contact'], { infectivity: 0.025 }, ['Superficies contaminadas', 'Sobrevive en objetos cotidianos.'], ['Contaminated surfaces', 'Survives on everyday objects.']),

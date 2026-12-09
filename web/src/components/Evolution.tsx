@@ -13,14 +13,18 @@ export const ICONS: Record<string, string> = {
   surfaces: '🧴', tourism: '🧳', sewage: '🚽', cargo: '📦', transplant: '🏥', bats: '🦇', pets: '🐕', migrants: '🚶',
   headache: '🤕', sweating: '💦', insomnia: '🥱', rash: '🔴', highfever: '🔥', vomiting: '🤮', anemia: '🩹', ulcers: '🕳️', abscesses: '🟠', inflammation: '🌋', paralysis: '🦽', seizures: '⚡', delirium: '🌀', cardiac: '💔', cysts: '🫧', bloodthirst: '🧛', collapse: '🕳️',
   arid1: '🌵', arid2: '🏜️', adapt: '🦎', antibiotic: '💊', sabotage: '🧨', dodge: '🎯', hide: '🫥', quarantine: '🚧', smuggle: '🚪', airfilter: '🛩️', fastmut: '⏩',
+  trojan1: '✈️', trojan2: '🛫', trojan3: '🛩️', roamers1: '🧳', roamers2: '🎫', breach: '🧠', aggression: '😠', hallucinations: '🌀', psychosis: '🤪', brainhemorrhage: '🩸', control: '🎛️', transcend: '👁️',
+  horde1: '🧟', horde2: '🧟‍♂️', horde3: '📣', speed1: '🏃', speed2: '🦵', reanim1: '⚰️', reanim2: '🧬', reanim3: '🧠', decay1: '⏳', decay2: '🧪', mummify: '🏺', fluids: '🩸', bite: '🦷',
+  colonies: '🛖', education: '🎓', cohesion: '🤝', migration: '🚶', travel: '🐒', logistics: '📦', seafaring: '⛵', pathfinders: '🧭', neurogenesis: '🧠', warpaint: '🎨', covert: '🕵️', primal: '🦍',
+  therian: '🦇', wing1: '🪽', wing2: '💨', rage: '🩸', adrenal: '⚡', infiltration: '🌑', fury: '😈', lair: '🏚️', healing: '💞', ritual: '🕯️', nightwraith: '👻', bloodline: '🧛',
+  meteor: '☄️', geode: '💎', shower: '🌠', armageddon: '🌋', align: '🔷', bonding: '⚛️', amplify: '📡', shatter: '💥', bloom: '🌸', hydrophobic: '💧', solute: '🧂', lattice: '🔹', lattice2: '🔷',
   contact: '🤝', air1: '🌬️', air2: '💨', water1: '💧', water2: '🍽️', blood: '🩸', insects: '🦟', birds: '🐦', rodents: '🐀', livestock: '🐄', events: '🎉',
   cough: '😷', sneeze: '🤧', fever: '🌡️', nausea: '🤢', diarrhea: '💩', pneumonia: '🫁', lungfail: '🫁', hemorrhage: '🩸', organfail: '🫀', immunodef: '🛡️',
   necrosis: '☠️', coma: '😴', neuro: '🧠',
   heat1: '🔥', heat2: '🏜️', cold1: '❄️', cold2: '🧊', drug1: '💊', drug2: '💉', drug3: '🧪', genetic1: '🧬', genetic2: '🧬', genetic3: '🧬', stealth1: '🕶️', stealth2: '🌫️', mutation: '🔀',
 };
 
-const TABS = ['disease', 'transmission', 'symptom', 'ability'] as const;
-type Tab = (typeof TABS)[number];
+type Tab = 'disease' | 'transmission' | 'symptom' | 'ability' | 'special';
 
 /** Colmena de hexagonos (flat-top, columnas impares desplazadas): los genes quedan pegados a su prerrequisito. */
 const nb = (c: number, r: number): [number, number][] => {
@@ -29,8 +33,8 @@ const nb = (c: number, r: number): [number, number][] => {
 };
 const key = (c: number, r: number) => c + ',' + r;
 
-export function hiveLayout(cat: UpgradeCat) {
-  const items = UPGRADES.filter((u) => u.cat === cat);
+export function hiveLayout(cat: UpgradeCat, pathogen = '') {
+  const items = UPGRADES.filter((u) => u.cat === cat && (!u.only || u.only === pathogen));
   const same = (u: (typeof items)[number]) => u.requires.filter((r) => UPGRADE_BY_ID.get(r)?.cat === cat);
   const cell = new Map<string, string>();
   const at = new Map<string, [number, number]>();
@@ -75,6 +79,7 @@ const FX_LABEL: Record<keyof Effects, [string, number]> = {
   lethality: ['stat.lethality', 1000], heatRes: ['stat.heatRes', 100], coldRes: ['stat.coldRes', 100], drugRes: ['stat.drugRes', 100], antiCure: ['stat.antiCure', 100], stealth: ['stat.stealth', 100],
   airborne: ['stat.airborne', 100], water: ['stat.water', 100], vector: ['stat.vector', 100], animal: ['stat.animal', 100], crowd: ['stat.crowd', 100], medical: ['stat.medical', 100],
   aridRes: ['stat.aridRes', 100], evade: ['stat.evade', 100], smuggle: ['stat.smuggle', 100], mutRate: ['stat.mutRate', 100],
+  abilPower: ['stat.abilPower', 100], abilCd: ['stat.abilCd', 1], revive: ['stat.revive', 100], structDna: ['stat.structDna', 100], structBoost: ['stat.structBoost', 100],
 };
 
 export function Evolution({ g }: { g: GameState }) {
@@ -96,7 +101,9 @@ export function Evolution({ g }: { g: GameState }) {
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, g.points, g.upgrades.length]);
-  const lay = useMemo(() => (tab === 'disease' ? null : hiveLayout(tab)), [tab]);
+  const lay = useMemo(() => (tab === 'disease' ? null : hiveLayout(tab, g.pathogen)), [tab, g.pathogen]);
+  const isSpecial = !!PATHOGENS[g.pathogen as PathogenType]?.special;
+  const TABS: Tab[] = isSpecial ? ['disease', 'transmission', 'symptom', 'ability', 'special'] : ['disease', 'transmission', 'symptom', 'ability'];
   const up = sel ? UPGRADE_BY_ID.get(sel) : null;
   const vis = visibility(g);
   const meters: [string, number, string][] = [
@@ -113,7 +120,7 @@ export function Evolution({ g }: { g: GameState }) {
       <div className="evo-tabs">
         {TABS.map((t) => (
           <button key={t} className={tab === t ? 'on' : ''} onClick={() => { setTab(t); setSel(null); }}>
-            {t === 'disease' ? (lang === 'es' ? 'Enfermedad' : 'Disease') : tr('up.' + t)}
+            {t === 'disease' ? (lang === 'es' ? 'Enfermedad' : 'Disease') : t === 'special' ? '★ ' + (PATHOGENS[g.pathogen as PathogenType]?.name[lang] ?? tr('up.special')) : tr('up.' + t)}
           </button>
         ))}
         <button className="x" onClick={() => toggle(false)} aria-label={tr('up.close')}>✕</button>
@@ -190,7 +197,7 @@ export function Evolution({ g }: { g: GameState }) {
               <>
                 <h3>{tr('up.' + tab)}</h3>
                 <p>{tr('up.hint')}</p>
-                <p style={{ opacity: 0.75, marginTop: 10 }}>{tr('up.genes')}: {Math.round((g.upgrades.length / UPGRADES.length) * 100)} %</p>
+                <p style={{ opacity: 0.75, marginTop: 10 }}>{tr('up.genes')}: {Math.round((g.upgrades.length / UPGRADES.filter((x) => !x.only || x.only === g.pathogen).length) * 100)} %</p>
               </>
             )}
           </div>

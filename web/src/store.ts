@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
-import { buy, collectBubble, newGame, step, type NewGameOptions } from './game/engine';
+import { buy, castAbility, collectBubble, newGame, step, type NewGameOptions } from './game/engine';
 import { LEVELS, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
 import { WORLD as W } from './game/world';
@@ -51,6 +51,9 @@ interface Store {
   speed: number; // 0 = pausa
   viewMode: 'flat' | 'globe';
   setViewMode: (m: 'flat' | 'globe') => void;
+  armed: string | null;
+  toast: { k: string; t: number } | null;
+  arm: (id: string | null) => void;
   selected: number | null;
   hover: number | null;
   setHover: (i: number | null) => void;
@@ -88,6 +91,9 @@ export const useStore = create<Store>((set, get) => ({
   speed: 1,
   viewMode: read<string>(VIEW_KEY, 'flat') === 'globe' ? 'globe' : 'flat',
   setViewMode: (viewMode) => { write(VIEW_KEY, viewMode); set({ viewMode, hover: null }); },
+  armed: null,
+  toast: null,
+  arm: (armed) => set({ armed }),
   selected: null,
   hover: null,
   setHover: (hover) => set({ hover }),
@@ -144,12 +150,22 @@ export const useStore = create<Store>((set, get) => ({
     if (game && collectBubble(game, id) > 0) set((s) => ({ version: s.version + 1 }));
   },
 
-  select: (selected) => set({ selected }),
+  select: (selected) => {
+    const st = get();
+    if (st.armed && selected !== null && st.game) {
+      const err = castAbility(st.game, W, st.armed, selected);
+      if (!err) write(SAVE_KEY, st.game);
+      set((s) => ({ version: s.version + 1, armed: err ? st.armed : null, toast: err ? { k: err, t: Date.now() } : null }));
+      return;
+    }
+    set({ selected });
+  },
   setLayer: (layer) => set({ layer }),
   toggleUpgrades: (open) => set((s) => ({ upgradesOpen: open ?? !s.upgradesOpen, newsOpen: false })),
   toggleNews: (open) => set((s) => ({ newsOpen: open ?? !s.newsOpen, upgradesOpen: false })),
 
   quitToMenu: () => {
+    set({ armed: null });
     const { game } = get();
     if (game && game.status === 'playing') write(SAVE_KEY, game);
     set({ screen: 'menu', speed: 0 });

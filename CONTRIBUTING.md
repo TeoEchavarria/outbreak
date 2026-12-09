@@ -23,7 +23,7 @@ npx vite-node scripts/sim_levels.ts   # all 13 levels must stay winnable
 
 ## Where things live
 - `web/src/game/engine.ts` — daily simulation (spread, lethality, detection, cure, DNA).
-- `web/src/game/upgrades.ts` — the 73 genes; `levels.ts` — campaign and plague types; `traits.ts` — country personalities.
+- `web/src/game/upgrades.ts` — the 73 standard genes; `special_upgrades.ts` — ~62 genes exclusive to special plagues; `abilities.ts` — their active abilities (cast in `engine.ts` `castAbility`); `levels.ts` — campaign and plague types; `traits.ts` — country personalities.
 - `web/src/game/traffic.ts` + `components/TrafficLayer.tsx` — animated planes/ships.
 - `web/src/components/Evolution.tsx` — honeycomb gene screen.
 
