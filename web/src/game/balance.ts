@@ -48,3 +48,17 @@ export function terminalPressure(cure01: number, inf01: number, lethality: numbe
 export const GAMMA = { air: 0.08, sea: 0.07, land: 0.04 } as const;
 export const JUMP_RECOVERY = 0.995;
 export const jumpFactor = (kind: keyof typeof GAMMA, n: number) => Math.exp(-GAMMA[kind] * n);
+
+// ---- ADN acumulado en S (sigmoide): P(t) = P0 + (C - P0) / (1 + e^{-k (t - t0)}) ----
+export const DNA_K = 0.012; // pendiente por dia: la transicion dura ~4/k = 330 dias
+export const DNA_PASSIVE_TOTAL = 280; // ADN pasivo total (meseta C) de una partida normal; el resto llega por burbujas
+export const DNA_T0_FRAC = 0.5; // el punto de inflexion cae a mitad de la partida esperada
+export const sigmoid = (t: number, t0: number, k = DNA_K) => 1 / (1 + Math.exp(-k * (t - t0)));
+/** Presupuesto acumulado P(t). */
+export const dnaBudget = (t: number, p0: number, t0: number, c = DNA_PASSIVE_TOTAL, k = DNA_K) => p0 + (c - p0) * sigmoid(t, t0, k);
+/** Ingreso por dia dP/dt = (C - P0) k s (1 - s): campana con maximo en t0 y casi 0 en la meseta. */
+export const dnaFlow = (t: number, p0: number, t0: number, c = DNA_PASSIVE_TOTAL, k = DNA_K) => { const s = sigmoid(t, t0, k); return (c - p0) * k * s * (1 - s); };
+/** Forma normalizada 4 s (1 - s) en [0,1]: 1 en el punto de inflexion. Escala spawn de burbujas y colonias. */
+export const dnaShape = (t: number, t0: number, k = DNA_K) => { const s = sigmoid(t, t0, k); return 4 * s * (1 - s); };
+export const DNA_PAR_DEFAULT = 1000;
+export const dnaT0 = (par = DNA_PAR_DEFAULT) => DNA_T0_FRAC * Math.max(DNA_PAR_DEFAULT, par);

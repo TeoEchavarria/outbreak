@@ -1,6 +1,6 @@
 import { chance, next, pick } from './rng';
 import { ABILITIES } from './abilities';
-import { C_MAX, JUMP_RECOVERY, jumpFactor, LMIN_DEFAULT, terminalPressure, incomeCapped, intensity, progressX, stepCost } from './balance';
+import { C_MAX, dnaFlow, dnaShape, dnaT0, JUMP_RECOVERY, jumpFactor, LMIN_DEFAULT, terminalPressure, intensity, progressX, stepCost } from './balance';
 import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { scoreOf } from './score';
@@ -104,16 +104,12 @@ function log(g: GameState, k: string, p: Record<string, string | number> = {}) {
   if (g.news.length > 80) g.news.splice(0, g.news.length - 80);
 }
 
-/** El ADN llega cada vez mas despacio: flujo ~ 1/(1+t/T), ADN acumulado ~ T*ln(1+t/T); la accion se concentra en el medio juego. */
-export const DNA_T = 420;
-export const DNA_SCALE = 0.7; // ajuste global de escasez (no se puede comprar todo)
-export const dnaDecay = (tick: number) => 1 / (1 + tick / DNA_T);
-
-/** ADN pasivo esperado por dia: cae como 1/(1+t/150), asi que el acumulado crece como el logaritmo del tiempo. */
-export const PASSIVE_T = 150;
-export function passiveDnaRate(tick: number, infectedCountries: number, structs: number, structDna: number, act = 0): number {
-  const d = dnaDecay(tick);
-  return (0.46 + 0.004 * Math.min(40, infectedCountries) + act) / (1 + tick / PASSIVE_T) * DNA_SCALE + structs * (0.18 + structDna) * Math.sqrt(d);
+export const DNA_SCALE = 0.7; // ajuste global de escasez de burbujas (no se puede comprar todo)
+/** ADN pasivo esperado por dia: derivada de la sigmoide (campana con pico en el medio juego) x actividad acotada (+ colonias). */
+export function passiveDnaRate(tick: number, infectedCountries: number, structs: number, structDna: number, act = 0, par = 1000): number {
+  const t0 = dnaT0(par);
+  const activity = Math.max(0.6, Math.min(1.4, 0.6 + 0.8 * Math.min(1, infectedCountries / 60) + 4 * act));
+  return dnaFlow(tick, 0, t0) * activity + structs * (0.18 + structDna) * Math.sqrt(Math.max(0.3, dnaShape(tick, t0)));
 }
 
 /** Logro interno: regala ADN una sola vez y lo anuncia. */
@@ -576,14 +572,13 @@ export function step(g: GameState, W: World): void {
   for (const [i, th] of [[0, 0.22], [1, 0.5], [2, 0.78]] as const) {
     if (!g.sandbox && !g.flags['card' + i] && xp >= th && t.infectedCountries > 0 && !g.card) { g.flags['card' + i] = g.tick; g.card = { deck: i % CARD_DECK.length }; break; }
   }
-  const activity = Math.log2(1 + t.infectedCountries) * (0.5 + (t.i + t.d) / W.totalPop) + act * 20;
-  g.dnaRate = (incomeCapped(activity, g.points) * (0.55 + 0.45 * inten) + (g.structs?.length ?? 0) * (0.18 + v.structDna) * Math.max(0, 1 - g.points / C_MAX) * Math.sqrt(dnaDecay(g.tick))) * D.dna;
+  g.dnaRate = passiveDnaRate(g.tick, t.infectedCountries, g.structs?.length ?? 0, v.structDna, act, par) * Math.max(0, 1 - g.points / C_MAX) * D.dna;
   g.dnaAcc = (g.dnaAcc ?? 0) + g.dnaRate;
   if (g.dnaAcc >= 1) { const w = Math.floor(g.dnaAcc); g.dnaAcc -= w; g.points += w; g.dnaPassive = (g.dnaPassive ?? 0) + w; }
 
   // --- puntos de ADN (burbujas) ---
   if (t.infectedCountries > 0) {
-    const p = (0.1 + 0.004 * Math.min(25, t.infectedCountries)) * dnaDecay(g.tick) * DNA_SCALE * D.dna * inten * (g.points >= C_MAX ? 0.2 : 1);
+    const p = (0.1 + 0.004 * Math.min(25, t.infectedCountries)) * Math.max(0.1, dnaShape(g.tick, dnaT0(par))) * DNA_SCALE * D.dna * (g.points >= C_MAX ? 0.2 : 1);
     if (chance(g, p)) {
       const cand: number[] = [];
       for (let a = 0; a < n; a++) if (cs[a].i >= 1) cand.push(a);

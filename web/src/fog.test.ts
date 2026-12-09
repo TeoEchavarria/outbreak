@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buy, canBuy, canDevolve, devolve, DNA_T, dnaDecay, excludedBy, newGame, passiveDnaRate } from './game/engine';
+import { dnaBudget, dnaFlow, dnaT0, DNA_PASSIVE_TOTAL } from './game/balance';
+import { buy, canBuy, canDevolve, devolve, excludedBy, newGame, passiveDnaRate } from './game/engine';
 import { isVisibleGene } from './game/families';
 import { UPGRADES } from './game/upgrades';
 import { WORLD as W } from './game/world';
@@ -53,17 +54,23 @@ describe('bifurcaciones y devolver', () => {
   });
 });
 
-describe('economia de ADN logaritmica', () => {
-  it('el decaimiento es monotono y vale 1, 1/2 y 1/3 en 0, T y 2T', () => {
-    expect(dnaDecay(0)).toBe(1);
-    expect(dnaDecay(DNA_T)).toBeCloseTo(0.5, 9);
-    expect(dnaDecay(2 * DNA_T)).toBeCloseTo(1 / 3, 9);
-    let prev = 2;
-    for (const t of [0, 50, 100, 250, 500, 900, 1500]) { const d = dnaDecay(t); expect(d).toBeLessThan(prev); prev = d; }
+describe('economia de ADN sigmoide', () => {
+  const t0 = dnaT0(1000);
+  it('P(t) es una S: P(0)~P0, P(t0)=(P0+C)/2, monotona y con meseta en C', () => {
+    expect(dnaBudget(0, 8, t0)).toBeLessThan(8 + 0.01 * (DNA_PASSIVE_TOTAL - 8));
+    expect(dnaBudget(t0, 8, t0)).toBeCloseTo((8 + DNA_PASSIVE_TOTAL) / 2, 6);
+    expect(dnaBudget(3000, 8, t0)).toBeCloseTo(DNA_PASSIVE_TOTAL, 0);
+    let prev = -1; for (const t of [0, 100, 300, 500, 700, 1000, 1500]) { const p = dnaBudget(t, 8, t0); expect(p).toBeGreaterThan(prev); prev = p; }
   });
-  it('el ADN pasivo cae con el tiempo aunque haya los mismos paises infectados', () => {
-    const early = passiveDnaRate(10, 30, 0, 0), mid = passiveDnaRate(300, 30, 0, 0), late = passiveDnaRate(800, 30, 0, 0);
-    expect(early).toBeGreaterThan(mid); expect(mid).toBeGreaterThan(late);
-    expect(passiveDnaRate(600, 30, 3, 0.1)).toBeGreaterThan(passiveDnaRate(600, 30, 0, 0)); // las colonias compensan
+  it('el ingreso tiene su maximo en el punto de inflexion y casi cero en la meseta', () => {
+    const peak = dnaFlow(t0, 8, t0);
+    for (const t of [0, 150, 300, 700, 900, 1200]) expect(dnaFlow(t, 8, t0)).toBeLessThan(peak);
+    expect(dnaFlow(1500, 8, t0)).toBeLessThan(0.05 * peak);
+    expect(dnaFlow(100, 8, t0)).toBeLessThan(0.35 * peak);
+  });
+  it('el ADN pasivo es una campana: bajo al inicio, maximo en el medio, bajo al final; las colonias compensan', () => {
+    const early = passiveDnaRate(50, 30, 0, 0), mid = passiveDnaRate(t0, 30, 0, 0), late = passiveDnaRate(1400, 30, 0, 0);
+    expect(mid).toBeGreaterThan(early * 3); expect(mid).toBeGreaterThan(late * 3);
+    expect(passiveDnaRate(1400, 30, 3, 0.1)).toBeGreaterThan(passiveDnaRate(1400, 30, 0, 0));
   });
 });

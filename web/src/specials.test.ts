@@ -66,7 +66,7 @@ describe('habilidades activas', () => {
     expect(castAbility(g, W, 'colony', us)).toBe('badTarget');
     g.points = 5;
     const p0 = g.points;
-    for (let k = 0; k < 60; k++) step(g, W);
+    for (let k = 0; k < 120; k++) step(g, W);
     expect(g.points).toBeGreaterThan(p0 + 5);
   });
   it('fragmentar mata a todos los infectados de un pais y da ADN', () => {

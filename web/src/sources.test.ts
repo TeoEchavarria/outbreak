@@ -15,7 +15,7 @@ function runUntilCure(g: ReturnType<typeof mk>, days = 900) {
 
 describe('fuentes de ADN', () => {
   it('las burbujas rojas dan mas ADN cuanto mayor es la gravedad y con el gen metabolico', () => {
-    const val = (g: ReturnType<typeof mk>) => { g.bubbles = []; for (let k = 0; k < 120 && g.bubbles.length < 1; k++) step(g, W); return Math.max(...g.bubbles.map((b) => b.value)); };
+    const val = (g: ReturnType<typeof mk>) => { g.tick = 480; g.bubbles = []; for (let k = 0; k < 120 && g.bubbles.length < 1; k++) step(g, W); return Math.max(...g.bubbles.map((b) => b.value)); };
     const g0 = mk(), g1 = mk();
     g1.points = 40; buy(g1, 'metabolic'); g1.stats.severity = 9;
     expect(val(g1)).toBeGreaterThan(val(g0));
