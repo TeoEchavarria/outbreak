@@ -21,12 +21,13 @@ function human(diff: Difficulty, seed: number, start: string, killAt: number) {
     }
     step(g, W);
   }
-  return { status: g.status, day: g.tick, reason: g.reason };
+  return { status: g.status, day: g.tick, reason: g.reason, genes: g.paid ?? 0, dna: g.points };
 }
 const med = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 for (const diff of ['casual', 'normal', 'brutal'] as Difficulty[]) {
   const runs = [];
   for (const [seed, start] of [[1, 'COL'], [2, 'IND'], [3, 'USA'], [4, 'NGA'], [5, 'DEU'], [6, 'BRA']] as const) for (const kill of [0.6, 0.9]) runs.push(human(diff, seed, start, kill));
   const wins = runs.filter((x) => x.status === 'won');
-  console.log(`${diff.padEnd(6)} gana ${wins.length}/${runs.length} | dias gana: mediana ${med(wins.map((x) => x.day)) ?? '-'} | dias todos: mediana ${med(runs.map((x) => x.day))} min ${Math.min(...runs.map((x) => x.day))} max ${Math.max(...runs.map((x) => x.day))} | minutos a 1x (1s/dia): ~${(med(runs.map((x) => x.day)) / 60).toFixed(1)}`);
+  const rs: Record<string, number> = {}; for (const x of runs) rs[x.status === 'won' ? 'won' : x.reason || x.status] = (rs[x.status === 'won' ? 'won' : x.reason || x.status] ?? 0) + 1;
+  console.log(`${diff.padEnd(6)} ${JSON.stringify(rs)} gana ${wins.length}/${runs.length} | dias gana: mediana ${med(wins.map((x) => x.day)) ?? '-'} | dias todos: mediana ${med(runs.map((x) => x.day))} min ${Math.min(...runs.map((x) => x.day))} max ${Math.max(...runs.map((x) => x.day))} | minutos a 1x (1s/dia): ~${(med(runs.map((x) => x.day)) / 60).toFixed(1)} | genes comprados: mediana ${med(runs.map((x) => x.genes))} (min ${Math.min(...runs.map((x) => x.genes))}, max ${Math.max(...runs.map((x) => x.genes))}), ADN sobrante med ${med(runs.map((x) => x.dna))}`);
 }

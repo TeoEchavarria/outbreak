@@ -11,6 +11,7 @@ import MapStage, { ViewToggle } from './MapStage';
 import { TraitChips } from './TraitChips';
 import Legend from './Legend';
 import AbilityBar from './AbilityBar';
+import DnaCounter from './DnaCounter';
 import { UPGRADE_BY_ID } from '../game/upgrades';
 import type { GameState, NewsItem } from '../game/types';
 
@@ -131,7 +132,7 @@ export default function GameScreen() {
         <AbilityBar />
 
         <div className="bl">
-          <div className="cyanbox stat"><span>🧬 {tr('hud.dna')}</span><b>{g.points}</b></div>
+          <DnaCounter g={g} />
           <button className="silver bigbtn" onClick={() => toggleUpgrades(true)}>{tr('hud.upgrades')}</button>
         </div>
         <div className="bc cyanbox">

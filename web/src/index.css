@@ -188,8 +188,10 @@ h1, h2, h3, p { margin: 0; }
 .evo-tabs button { flex: 1; background: linear-gradient(#fbfbfb, #dcdcdc); border: none; border-right: 1px solid #bbb; color: var(--red-text); font-weight: 700; font-size: clamp(16px, 3.4vh, 28px); padding: 0.45em 0; }
 .evo-tabs button.on { background: linear-gradient(#a50d2d, #7d0720); color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 .evo-tabs button.x { flex: 0 0 9%; }
-.evo-area { position: absolute; left: 3%; top: 15%; width: 67%; height: 62%; display: flex; align-items: center; justify-content: center; }
-.hive { position: relative; height: 100%; max-width: 100%; }
+.evo { --hw: clamp(62px, 5.2vw, 86px); }
+.evo-area { position: absolute; left: 3%; top: 14%; width: 67%; height: 64%; display: flex; overflow: auto; cursor: grab; scrollbar-width: thin; }
+.evo-area:active { cursor: grabbing; }
+.hive { position: relative; margin: auto; flex: none; }
 .hive svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hive svg.links line { stroke: rgba(255, 255, 255, 0.55); stroke-width: 2.5; }
 .hexb { position: absolute; aspect-ratio: 1 / 0.866; transform: translate(-50%, -50%); border: none; background: none; padding: 0; z-index: 1; }
@@ -264,3 +266,37 @@ h1, h2, h3, p { margin: 0; }
 .armed-hint { position: absolute; top: 82px; left: 50%; transform: translateX(-50%); padding: 6px 16px; font-weight: 700; z-index: 12; animation: fadein 0.3s; }
 .abil-toast { position: absolute; top: 118px; left: 50%; transform: translateX(-50%); padding: 5px 14px; color: #ffb3b3; font-weight: 700; z-index: 12; }
 .game.armed .mapwrap, .game.armed .mapwrap canvas, .game.armed .cty { cursor: crosshair; }
+
+.dnabox { position: relative; }
+.dnabox .dna-rate { font-size: 11px; font-weight: 500; opacity: 0.85; margin-left: 4px; color: #8fdcff; animation: ratepop 0.6s; }
+@keyframes ratepop { from { transform: scale(1.35); color: #fff; } to { transform: scale(1); } }
+.dna-bar { position: absolute; left: 8px; right: 8px; bottom: 2px; height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 2px; overflow: hidden; }
+.dna-bar i { display: block; height: 100%; background: linear-gradient(90deg, #36b4d6, #9be8ff); transition: width 0.4s linear; }
+.dnabox .floats { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; z-index: 5; }
+.flt { position: absolute; right: 14px; top: -4px; font-weight: 900; font-size: 18px; white-space: nowrap; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); animation: floatup 1.5s ease-out forwards; }
+.flt.passive { color: #8fdcff; } .flt.bonus { color: #ffd54a; font-size: 20px; } .flt.bubble { color: #ff8cc4; }
+@keyframes floatup { 0% { transform: translateY(0) scale(0.8); opacity: 0; } 15% { opacity: 1; transform: translateY(-8px) scale(1.15); } 100% { transform: translateY(-44px) scale(1); opacity: 0; } }
+
+.ghosthex { position: absolute; aspect-ratio: 1 / 0.866; transform: translate(-50%, -50%); pointer-events: none; opacity: 0.55;
+  background: rgba(255, 255, 255, 0.05); clip-path: polygon(26% 3.5%, 74% 3.5%, 96% 50%, 74% 96.5%, 26% 96.5%, 4% 50%);
+  box-shadow: inset 0 0 0 2px rgba(255, 190, 210, 0.5); outline: none; }
+.hexb .tier { position: absolute; right: 16%; top: 6%; font-size: clamp(8px, 1.4vh, 12px); font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.hexb.owned .tier { color: #7a0a2a; text-shadow: none; }
+.hexb.afford .hx polygon, .hexb.avail .hx polygon { fill: color-mix(in srgb, var(--accent) 88%, #000); }
+.hexb.owned .hx polygon { stroke: var(--accent); }
+.hexb.need { animation: needpulse 1s ease-in-out infinite; }
+.hexb.need .hx polygon { stroke: #ffe14d; stroke-width: 6; }
+@keyframes needpulse { 0%, 100% { filter: drop-shadow(0 0 0 #ffe14d); } 50% { filter: drop-shadow(0 0 10px #ffe14d); } }
+
+.evo-side .hint { margin-top: 8px; font-size: 0.8em; }
+.evo-side .hint b { opacity: 0.9; }
+.chips.left { justify-content: flex-start; margin: 4px 0 0; }
+.evo-side .chip { font-size: 0.85em; }
+
+.hexin { position: absolute; inset: 0; display: block; animation: hexin 0.4s ease-out; }
+@keyframes hexin { from { opacity: 0; transform: scale(0.35); filter: brightness(2.5); } to { opacity: 1; transform: scale(1); filter: none; } }
+.hexb .face { font-size: calc(var(--hw) * 0.42) !important; }
+.hexb .cost { font-size: calc(var(--hw) * 0.15) !important; }
+.hexb .tier { font-size: calc(var(--hw) * 0.14) !important; }
+.hexb .lock { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); font-size: calc(var(--hw) * 0.2); }
+.hexb.blocked .face { opacity: 0.3; }

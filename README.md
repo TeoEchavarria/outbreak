@@ -20,8 +20,8 @@ npx vitest run       # engine tests
 ## 🔑 Plague Inc. keywords → what they are here
 | Plague Inc. concept | In Outbreak 2026 |
 |---|---|
-| **DNA points** | Click DNA bubbles on the map, plus passive DNA over time and milestone achievements. You start with **0 DNA**. |
-| **Evolve** (Transmission / Symptoms / Abilities) | 73 genes in a honeycomb tree. **Double-click** a gene to buy it. The game **pauses** while you decide. |
+| **DNA points** | Click DNA bubbles on the map, plus passive DNA and milestone achievements. You start with **0 DNA**, and DNA flows on a **logarithmic curve**: plenty early, ever slower later. **You cannot buy everything** (~25 genes per game), so choices matter. |
+| **Evolve** (Transmission / Symptoms / Abilities) | ~135 genes in honeycomb clusters that **reveal progressively**: you only see the base genes and the ones your purchases unlock. Some genes are **forks** (buying one locks its siblings), and you can **devolve** a gene for a 75 % refund. **Double-click** to buy. The game **pauses** while you decide. |
 | **Cure** | Global research that starts when rich countries detect you; slowed by *Drug resistance* and *Genetic hardening*. |
 | **Severity / Lethality / Infectivity** | Visibility, daily death rate and spread. Symptoms make countries detect you. |
 | **Airports, seaports, borders** | ✈ / ⚓ icons. Each country only has routes to a few partners (Africa mostly links to Africa, Europe and the Middle East). Countries **close and later reopen** airports, ports and borders as the crisis evolves. **Planes and ships animate on the map and on a rotating globe: white = healthy, red = infected.** |
@@ -40,8 +40,9 @@ Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, S
 - The Plague Inc. community wiki ([plagueinc.wiki.gg](https://plagueinc.wiki.gg)) documents the original's genes and special plagues. We used it only for ideas (e.g. *Air* genes helping in arid countries, *Water* genes in humid ones). Its pages carry an "may be outdated" notice, and the `DNA_Point` page was unavailable when we checked, so **the exact DNA rules of the original were not confirmed**.
 
 ## 🙋 Help wanted (great first contributions)
-1. **Balance and depth of the special trees** — the genes and abilities exist but are lightly tuned (no bot plays them yet). Add bots to `scripts/`, more genes, ability animations on the map, and a distinct win condition per special (e.g. Xenolith-style terraforming). Use **original names and art**.
-2. **Special-plague mechanics beyond abilities**: zombie decay, ape intelligence, vampire health, human responses.
+1. **Balance of the special trees** — `web/scripts/sim_special.ts` compares a human-like bot with and without special genes/abilities. Today the **Necro Virus, Simian Flu and Shadow Plague** benefit from them, but the **Neural Worm and Alien Crystal** still do worse than the standard tree (see the script's table). Great place to help.
+2. **Depth of the special trees** — the genes and abilities exist but are lightly tuned (no bot plays them yet). Add bots to `scripts/`, more genes, ability animations on the map, and a distinct win condition per special (e.g. Xenolith-style terraforming). Use **original names and art**.
+3. **Special-plague mechanics beyond abilities**: zombie decay, ape intelligence, vampire health, human responses.
 3. **DNA economy**: verify against the original and tune passive DNA / achievements / gene costs.
 4. **Country data**: add small countries missing from the 110 m map, or a higher-resolution map.
 5. **Globe mode polish** — a Google-Earth-style globe exists (drag to rotate, wheel to zoom, double-click to centre); needs GPU/perf tuning, pinch-zoom and nicer lighting.

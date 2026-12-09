@@ -57,7 +57,7 @@ export const PATHOGENS = {
 PATHOGENS.neural = {
   name: { es: 'Gusano neural', en: 'Neural Worm' }, special: true, color: '#d9660b',
   desc: { es: 'Muy sigiloso: apenas síntomas hasta infectar a la mitad del mundo. Sus "aviones troyanos" vuelan aunque cierren los aeropuertos.', en: 'Very stealthy: no real symptoms until half the world is infected. Its "trojan planes" fly even when airports close.' },
-  base: { stealth: 0.55, infectivity: -0.01 }, free: [], cure: 0.9, sp: { lateKill: 0.5, ignoreAirClosed: true },
+  base: { stealth: 0.55, infectivity: -0.01 }, free: [], cure: 0.9, sp: { lateKill: 0.35, ignoreAirClosed: true },
 };
 PATHOGENS.necro = {
   name: { es: 'Virus necro', en: 'Necro Virus' }, special: true, color: '#3b0d1a',
@@ -98,56 +98,56 @@ export interface Level {
 
 export const LEVELS: Level[] = [
   {
-    id: 1, type: 'virus', difficulty: 'casual', start: null, par: 160,
+    id: 1, type: 'virus', difficulty: 'casual', start: null, par: 200,
     name: { es: 'Paciente cero', en: 'Patient Zero' },
     desc: { es: 'Tutorial. Infecta 40 países.', en: 'Tutorial. Infect 40 countries.' },
     tip: { es: 'Haz clic en las burbujas de ADN y compra transmisión por aire y agua.', en: 'Click the DNA bubbles and buy air and water transmission.' },
     objective: { kind: 'countries', n: 40 },
   },
   {
-    id: 2, type: 'virus', difficulty: 'casual', start: null, par: 330,
+    id: 2, type: 'virus', difficulty: 'casual', start: null, par: 400,
     name: { es: 'Gripe estacional', en: 'Seasonal Flu' },
     desc: { es: 'Infecta al 90 % de la humanidad.', en: 'Infect 90% of humanity.' },
     tip: { es: 'Los países cálidos y fríos frenan el contagio: busca resistencias.', en: 'Hot and cold countries slow you down: get resistances.' },
     objective: { kind: 'infectedPct', pct: 90 },
   },
   {
-    id: 3, type: 'bacteria', difficulty: 'normal', start: null, par: 400,
+    id: 3, type: 'bacteria', difficulty: 'normal', start: null, par: 480,
     name: { es: 'Bacteria resistente', en: 'Resistant Bacteria' },
     desc: { es: 'Mata a 2 000 millones de personas.', en: 'Kill 2 billion people.' },
     tip: { es: 'Contagia primero, mata después. Los síntomas te delatan.', en: 'Spread first, kill later. Symptoms give you away.' },
     objective: { kind: 'deadPct', pct: 25 },
   },
   {
-    id: 4, type: 'parasite', difficulty: 'normal', start: ['ISL', 'NZL', 'MDG', 'CUB'], par: 260,
+    id: 4, type: 'parasite', difficulty: 'normal', start: ['ISL', 'NZL', 'MDG', 'CUB'], par: 380,
     name: { es: 'Isla aislada', en: 'Isolated Island' },
     desc: { es: 'Empieza en una isla. Infecta 150 países.', en: 'Start on an island. Infect 150 countries.' },
     tip: { es: 'Sin fronteras terrestres, dependes de aviones y barcos.', en: 'With no land borders, you depend on planes and ships.' },
     objective: { kind: 'countries', n: 150 },
   },
   {
-    id: 5, type: 'fungus', difficulty: 'normal', start: null, par: 520,
+    id: 5, type: 'fungus', difficulty: 'normal', start: null, par: 600,
     name: { es: 'Moho silencioso', en: 'Silent Mold' },
     desc: { es: 'Mata al 70 % de la humanidad.', en: 'Kill 70% of humanity.' },
     tip: { es: 'Es lento pero sigiloso: aprovecha esa ventaja.', en: 'It is slow but stealthy: use that edge.' },
     objective: { kind: 'deadPct', pct: 70 },
   },
   {
-    id: 6, type: 'virus', difficulty: 'normal', start: null, par: 800,
+    id: 6, type: 'virus', difficulty: 'normal', start: null, par: 900,
     name: { es: 'Extinción', en: 'Extinction' },
     desc: { es: 'Extingue a la humanidad.', en: 'Wipe out humanity.' },
     tip: { es: 'Necesitarás resistencia a fármacos antes de volverte letal.', en: 'You will need drug resistance before turning lethal.' },
     objective: { kind: 'extinction' },
   },
   {
-    id: 7, type: 'bacteria', difficulty: 'brutal', start: null, par: 600,
+    id: 7, type: 'bacteria', difficulty: 'brutal', start: null, par: 700,
     name: { es: 'Mundo en alerta', en: 'World on Alert' },
     desc: { es: 'Mata al 90 %. El mundo reacciona rápido.', en: 'Kill 90%. The world reacts fast.' },
     tip: { es: 'Las naciones ricas cierran todo muy pronto. Evita ser visible.', en: 'Rich nations close everything early. Stay invisible.' },
-    objective: { kind: 'deadPct', pct: 90 }, mods: { cure: 1.12, detect: 0.8 },
+    objective: { kind: 'deadPct', pct: 90 }, mods: { cure: 0.75, detect: 0.9 },
   },
   {
-    id: 8, type: 'virus', difficulty: 'brutal', start: null, par: 900,
+    id: 8, type: 'virus', difficulty: 'brutal', start: null, par: 1000,
     name: { es: 'Apocalipsis', en: 'Apocalypse' },
     desc: { es: 'Extingue a la humanidad en brutal con cura acelerada.', en: 'Wipe out humanity on brutal with a faster cure.' },
     tip: { es: 'El último reto. Planifica cada mejora.', en: 'The final challenge. Plan every upgrade.' },
@@ -156,11 +156,11 @@ export const LEVELS: Level[] = [
 ];
 
 LEVELS.push(
-  { id: 9, type: 'neural', difficulty: 'normal', start: null, par: 900, name: { es: 'Gusano silencioso', en: 'Silent Worm' }, desc: { es: 'Extingue a la humanidad con el gusano neural.', en: 'Wipe out humanity with the neural worm.' }, tip: { es: 'No te delata: hazlo letal solo cuando sea tarde para ellos.', en: 'It does not give you away: go lethal only when it is too late.' }, objective: { kind: 'extinction' } },
-  { id: 10, type: 'necro', difficulty: 'normal', start: null, par: 540, name: { es: 'Los que no descansan', en: 'The Restless' }, desc: { es: 'Mata al 80 % de la humanidad.', en: 'Kill 80% of humanity.' }, tip: { es: 'Los muertos siguen contagiando: no temas matar rápido.', en: 'The dead keep spreading: do not fear killing fast.' }, objective: { kind: 'deadPct', pct: 80 } },
-  { id: 11, type: 'simian', difficulty: 'brutal', start: null, par: 450, name: { es: 'Salto de especie', en: 'Species Leap' }, desc: { es: 'Mata al 60 % antes de que llegue la cura.', en: 'Kill 60% before the cure arrives.' }, tip: { es: 'La cura empieza temprano. Corre.', en: 'The cure starts early. Run.' }, objective: { kind: 'deadPct', pct: 60 } },
-  { id: 12, type: 'shadow', difficulty: 'normal', start: null, par: 650, name: { es: 'Noche eterna', en: 'Eternal Night' }, desc: { es: 'Extingue a la humanidad en brutal.', en: 'Wipe out humanity on brutal.' }, tip: { es: 'Sin límites de clima, la letalidad crece sola.', en: 'No climate limits, lethality grows on its own.' }, objective: { kind: 'extinction' } },
-  { id: 13, type: 'xeno', difficulty: 'brutal', start: null, par: 500, name: { es: 'Cristal', en: 'Crystal' }, desc: { es: 'Transforma el 99 % del mundo (infectado o muerto).', en: 'Transform 99% of the world (infected or dead).' }, tip: { es: 'Crece sobre sí mismo: cuanto más, más rápido.', en: 'It snowballs: the more it has, the faster it goes.' }, objective: { kind: 'infectedPct', pct: 99 } },
+  { id: 9, type: 'neural', difficulty: 'normal', start: null, par: 1100, name: { es: 'Gusano silencioso', en: 'Silent Worm' }, desc: { es: 'Extingue a la humanidad con el gusano neural.', en: 'Wipe out humanity with the neural worm.' }, tip: { es: 'No te delata: hazlo letal solo cuando sea tarde para ellos.', en: 'It does not give you away: go lethal only when it is too late.' }, objective: { kind: 'extinction' }, mods: { cure: 0.5 } },
+  { id: 10, type: 'necro', difficulty: 'normal', start: null, par: 600, name: { es: 'Los que no descansan', en: 'The Restless' }, desc: { es: 'Mata al 80 % de la humanidad.', en: 'Kill 80% of humanity.' }, tip: { es: 'Los muertos siguen contagiando: no temas matar rápido.', en: 'The dead keep spreading: do not fear killing fast.' }, objective: { kind: 'deadPct', pct: 80 }, mods: { cure: 1.0 } },
+  { id: 11, type: 'simian', difficulty: 'normal', start: null, par: 520, name: { es: 'Salto de especie', en: 'Species Leap' }, desc: { es: 'Mata al 60 % antes de que llegue la cura.', en: 'Kill 60% before the cure arrives.' }, tip: { es: 'La cura empieza temprano. Corre.', en: 'The cure starts early. Run.' }, objective: { kind: 'deadPct', pct: 60 }, mods: { cure: 0.9 } },
+  { id: 12, type: 'shadow', difficulty: 'normal', start: null, par: 800, name: { es: 'Noche eterna', en: 'Eternal Night' }, desc: { es: 'Extingue a la humanidad en brutal.', en: 'Wipe out humanity on brutal.' }, tip: { es: 'Sin límites de clima, la letalidad crece sola.', en: 'No climate limits, lethality grows on its own.' }, objective: { kind: 'extinction' }, mods: { cure: 0.95 } },
+  { id: 13, type: 'xeno', difficulty: 'brutal', start: null, par: 600, name: { es: 'Cristal', en: 'Crystal' }, desc: { es: 'Transforma el 99 % del mundo (infectado o muerto).', en: 'Transform 99% of the world (infected or dead).' }, tip: { es: 'Crece sobre sí mismo: cuanto más, más rápido.', en: 'It snowballs: the more it has, the faster it goes.' }, objective: { kind: 'infectedPct', pct: 99 }, mods: { cure: 1.3 } },
 );
 
 export function objectiveProgress(

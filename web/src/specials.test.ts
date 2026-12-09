@@ -46,14 +46,16 @@ describe('habilidades activas', () => {
     expect(castAbility(g, W, 'horde', W.index.get('JPN')!)).toBe('badTarget'); // no es vecino de un infectado
     expect(castAbility(g, W, 'horde', W.index.get('MEX')!)).toBe('');
   });
-  it('reanimar convierte muertos en infectados', () => {
+  it('reanimar: los muertos se levantan e infectan a sanos sin restar muertes', () => {
     const g = mk('necro'); g.points = 99; buy(g, 'reanim1');
     const us = g.countries[W.index.get('USA')!];
     us.d = 100000; us.s -= 100000;
-    const before = us.i;
+    const before = us.i, s0 = us.s;
     expect(castAbility(g, W, 'reanimate', W.index.get('USA')!)).toBe('');
     expect(us.i).toBeGreaterThan(before);
-    expect(us.d).toBeLessThan(100000);
+    expect(us.s).toBeLessThan(s0);
+    expect(us.d).toBe(100000);
+    expect(Math.abs(total(g) - W.totalPop) / W.totalPop).toBeLessThan(1e-9);
   });
   it('colonia: se crea una vez por pais y genera ADN con el tiempo', () => {
     const g = mk('simian'); g.points = 99; buy(g, 'colonies');

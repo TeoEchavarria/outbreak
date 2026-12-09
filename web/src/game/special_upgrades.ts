@@ -6,7 +6,7 @@ const s = (
 ): Upgrade => ({ id, cat: 'special', cost, requires, fx, only, name: { es: es[0], en: en[0] }, desc: { es: es[1], en: en[1] } });
 
 /** Arboles propios de cada plaga especial (nombres originales, inspirados en las habilidades activas del genero). */
-export const SPECIAL_UPGRADES: Upgrade[] = [
+const RAW: Upgrade[] = [
   // ---- Gusano neural: aviones troyanos y sintomas mentales ----
   s('neural', 'trojan1', 6, [], { abilPower: 0.3 }, ['Avión troyano', 'Desbloquea la habilidad: un avión infectado aterriza donde quieras, aunque cierren los aeropuertos.'], ['Trojan plane', 'Unlocks the ability: an infected plane lands anywhere, even with airports closed.']),
   s('neural', 'trojan2', 10, ['trojan1'], { abilCd: 3, abilPower: 0.4 }, ['Troyanos II', 'Más pasajeros infectados y menos espera.'], ['Trojans II', 'More infected passengers, less waiting.']),
@@ -75,3 +75,13 @@ export const SPECIAL_UPGRADES: Upgrade[] = [
   s('xeno', 'lattice', 9, [], { infectivity: 0.03 }, ['Red replicante', 'El cristal se copia a sí mismo.'], ['Replicating lattice', 'The crystal copies itself.']),
   s('xeno', 'lattice2', 15, ['lattice'], { infectivity: 0.05 }, ['Optimización de red', 'Crecimiento acelerado.'], ['Lattice optimization', 'Accelerated growth.']),
 ];
+
+// Los genes exclusivos de una plaga especial son mas potentes que los estandar (compensa el ADN limitado que cuestan).
+const POWER = 2.4;
+const CHEAP = 0.75; // los genes especiales cuestan menos que los estandar
+const SCALED: (keyof Effects)[] = ['infectivity', 'lethality', 'severity', 'stealth', 'evade', 'crowd', 'medical', 'heatRes', 'coldRes', 'antiCure'];
+export const SPECIAL_UPGRADES: Upgrade[] = RAW.map((u) => ({
+  ...u,
+  cost: Math.max(3, Math.round(u.cost * CHEAP)),
+  fx: Object.fromEntries(Object.entries(u.fx).map(([k, v]) => [k, SCALED.includes(k as keyof Effects) && (v ?? 0) > 0 ? +((v ?? 0) * POWER).toFixed(4) : v])) as Partial<Effects>,
+}));

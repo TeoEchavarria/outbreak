@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
-import { buy, castAbility, collectBubble, newGame, step, type NewGameOptions } from './game/engine';
+import { buy, castAbility, collectBubble, devolve, newGame, step, type NewGameOptions } from './game/engine';
 import { LEVELS, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
 import { WORLD as W } from './game/world';
@@ -74,6 +74,7 @@ interface Store {
   tick: () => void;
   setSpeed: (n: number) => void;
   buyUpgrade: (id: string) => void;
+  devolveUpgrade: (id: string) => void;
   collect: (id: number) => void;
   select: (i: number | null) => void;
   setLayer: (l: Layer) => void;
@@ -143,6 +144,11 @@ export const useStore = create<Store>((set, get) => ({
   buyUpgrade: (id) => {
     const { game } = get();
     if (game && buy(game, id)) { write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
+  },
+
+  devolveUpgrade: (id) => {
+    const { game } = get();
+    if (game && devolve(game, id)) { write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
   },
 
   collect: (id) => {

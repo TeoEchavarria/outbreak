@@ -58,3 +58,28 @@ describe('tipos especiales', () => {
     expect(g.totals.d).toBe(0);
   });
 });
+
+import { infectedVehicleProb } from './game/traffic';
+describe('probabilidad de vehiculos infectados', () => {
+  it('es casi cero con pocos infectados y crece con la infeccion', () => {
+    expect(infectedVehicleProb(1e-6, 0, 'air')).toBeLessThan(0.001);
+    expect(infectedVehicleProb(0, 0, 'sea')).toBe(0);
+    let prev = 0;
+    for (const f of [1e-5, 1e-4, 1e-3, 1e-2, 0.03]) { const p = infectedVehicleProb(f, 0, 'air'); expect(p).toBeGreaterThan(prev); prev = p; }
+    expect(infectedVehicleProb(0.01, 0, 'air')).toBeCloseTo(1 - Math.pow(0.99, 150), 6);
+    expect(infectedVehicleProb(1, 0, 'air')).toBeCloseTo(1, 6);
+  });
+  it('los enfermos visibles viajan menos y los barcos (mas gente) llevan infectados mas a menudo', () => {
+    expect(infectedVehicleProb(0.01, 1, 'air')).toBeLessThan(infectedVehicleProb(0.01, 0, 'air'));
+    expect(infectedVehicleProb(0.001, 0, 'sea')).toBeGreaterThan(infectedVehicleProb(0.001, 0, 'air'));
+  });
+  it('la fraccion de vehiculos ambientales infectados sigue a la infeccion', () => {
+    const g = newGame(W, { name: 'T', startId: 'USA', difficulty: 'normal', autoCollect: false, seed: 3, startDate: 0 });
+    const tr = new Traffic();
+    tr.update(1, g, 1);
+    // un pais con 1 infectado entre 340 M: practicamente ninguno rojo
+    for (let k = 0; k < 60; k++) tr.update(0.5, g, 1);
+    const red = tr.vehicles.filter((v) => v.infected && !v.real).length;
+    expect(red).toBeLessThanOrEqual(1);
+  });
+});

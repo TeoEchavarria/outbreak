@@ -128,15 +128,21 @@ export class Traffic {
     if (this.vehicles.length > 260) this.vehicles.splice(0, this.vehicles.length - 260);
   }
 
-  /** Probabilidad (cosmetica) de que un vehiculo ambiental salga infectado. */
+  /** Un vehiculo ambiental sale infectado con probabilidad 1-(1-f)^N: f = fraccion infectada del pais de origen, N = ocupantes. */
   private sick(g: GameState | null, from: number, kind: 'air' | 'sea'): boolean {
     if (!g) return false;
     const c = g.countries[from];
     if (c.i < 1) return false;
-    const f = c.i / (c.s + c.i);
-    const p = Math.min(0.8, 0.04 + f * (kind === 'air' ? 30 : 15) * (1 - 0.85 * Math.min(1, g.stats.severity / 10)));
-    return next(this.rnd) < p;
+    const f = c.i / Math.max(1, c.s + c.i);
+    const vis = Math.min(1, g.stats.severity / 10);
+    return next(this.rnd) < infectedVehicleProb(f, vis, kind);
   }
+}
+
+/** Probabilidad de que un avion (150 pasajeros) o barco (400 personas) salga con algun infectado a bordo. */
+export function infectedVehicleProb(f: number, vis: number, kind: 'air' | 'sea'): number {
+  const q = Math.min(1, Math.max(0, f) * (1 - 0.85 * Math.min(1, Math.max(0, vis)))); // los enfermos visibles viajan menos
+  return 1 - Math.pow(1 - q, kind === 'air' ? 150 : 400);
 }
 
 export const TRAFFIC = new Traffic();

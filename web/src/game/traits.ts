@@ -4,12 +4,14 @@ export type Wealth = 'rich' | 'mid' | 'poor';
 export type ClimateKind = 'cold' | 'temperate' | 'humid' | 'arid';
 export type Social = 'social' | 'average' | 'reserved';
 export type Density = 'urban' | 'mixed' | 'rural';
+export type Age = 'aged' | 'mid' | 'young';
 
 export interface Traits {
   wealth: Wealth;
   climate: ClimateKind;
   social: Social;
   density: Density;
+  age: Age;
   coastal: boolean;
   island: boolean;
   tags: string[];
@@ -29,9 +31,11 @@ export function traitsOf(c: CountryData): Traits {
   const social: Social = s > 0.62 ? 'social' : s < 0.38 ? 'reserved' : 'average';
   const density: Density = c.urban >= 75 ? 'urban' : c.urban <= 40 ? 'rural' : 'mixed';
   const island = c.borders.length === 0;
+  const age: Age = c.life >= 76 ? 'aged' : c.life < 66 ? 'young' : 'mid';
   const tags: string[] = [wealth, climate, social, density];
+  if (age !== 'mid') tags.push(age);
   if (island) tags.push('island'); else if (!c.landlocked) tags.push('coastal'); else tags.push('landlocked');
-  return { wealth, climate, social, density, coastal: !c.landlocked, island, tags };
+  return { wealth, climate, social, density, age, coastal: !c.landlocked, island, tags };
 }
 
 export const TRAIT_LABEL: Record<string, { icon: string; es: string; en: string; tone: 'g' | 'r' | 'y' | 'b' | '' }> = {
@@ -51,6 +55,8 @@ export const TRAIT_LABEL: Record<string, { icon: string; es: string; en: string;
   island: { icon: '🏝️', es: 'Isla', en: 'Island', tone: 'b' },
   coastal: { icon: '⚓', es: 'Costero', en: 'Coastal', tone: '' },
   landlocked: { icon: '⛰️', es: 'Sin mar', en: 'Landlocked', tone: '' },
+  aged: { icon: '👴', es: 'Envejecido', en: 'Aging', tone: 'b' },
+  young: { icon: '🧒', es: 'Joven', en: 'Young', tone: 'g' },
 };
 
 /** Afinidad (0.15..2.2) de cada canal de contagio segun la personalidad del pais. */
@@ -84,3 +90,63 @@ export const CLIMATE_RGB: Record<ClimateKind, [number, number, number]> = {
   arid: [210, 186, 128],
   cold: [138, 158, 170],
 };
+
+// ---- afinidades de sintomas por familia y pistas "mas/menos eficaz en" ----
+import { FAMILY_OF } from './families';
+import type { Upgrade } from './types';
+
+/** Peso de cada rasgo del pais sobre los sintomas de una familia (1 + suma, limitado a 0.5-1.8). */
+export const FAMILY_W: Record<string, Record<string, number>> = {
+  s_resp: { cold: 0.35, urban: 0.25, aged: 0.3, humid: -0.1, young: -0.15, rural: -0.15 },
+  s_fever: { humid: 0.4, poor: 0.3, arid: -0.2, rich: -0.15, cold: -0.15 },
+  s_digest: { poor: 0.45, humid: 0.35, rich: -0.3, cold: -0.15 },
+  s_neuro: { aged: 0.35, social: 0.2, urban: 0.1, young: -0.2, reserved: -0.15 },
+  s_cardio: { aged: 0.45, rich: 0.2, young: -0.3, poor: -0.1 },
+  s_immune: { poor: 0.5, young: 0.1, rich: -0.3 },
+};
+
+export function familyAff(fam: string, t: Traits): number {
+  const w = FAMILY_W[fam];
+  if (!w) return 1;
+  let x = 1;
+  for (const tag of t.tags) x += w[tag] ?? 0;
+  return Math.min(1.8, Math.max(0.5, x));
+}
+export const geneFamilyW = (id: string) => FAMILY_W[FAMILY_OF[id] ?? ''];
+
+/** Rasgos donde rinde mejor / peor cada efecto (canales de contagio y habilidades). */
+export const EFFECT_TAGS: Record<string, { best?: string[]; worst?: string[] }> = {
+  water: { best: ['humid', 'poor'], worst: ['rich', 'arid'] },
+  vector: { best: ['humid'], worst: ['cold', 'arid'] },
+  animal: { best: ['rural', 'poor'], worst: ['urban', 'rich'] },
+  crowd: { best: ['social', 'urban'], worst: ['reserved', 'rural'] },
+  medical: { best: ['rich'], worst: ['poor'] },
+  airborne: { best: ['arid', 'social'], worst: ['humid', 'reserved'] },
+  heatRes: { best: ['humid'] },
+  coldRes: { best: ['cold'] },
+  aridRes: { best: ['arid'] },
+  lethality: { best: ['poor'], worst: ['rich'] }, // sistemas de salud debiles matan mas
+  severity: { worst: ['rich', 'social'] }, // mas visibles: los ricos y sociables detectan antes
+  stealth: { best: ['rich'] }, // vigilancia fuerte
+  evade: { best: ['rich'] }, // muchas medidas sanitarias que esquivar
+  smuggle: { best: ['rich'] }, // cierran fronteras con mas frecuencia
+  drugRes: { best: ['rich'] }, // investigan mas la cura
+  antiCure: { best: ['rich'] },
+};
+
+/** Pistas de un gen: rasgos donde funciona mejor y peor. */
+export function geneHint(up: Upgrade): { best: string[]; worst: string[] } {
+  const best = new Map<string, number>(), worst = new Map<string, number>();
+  const add = (m: Map<string, number>, tag: string, w: number) => m.set(tag, (m.get(tag) ?? 0) + w);
+  const fw = geneFamilyW(up.id);
+  if (fw) for (const [tag, w] of Object.entries(fw)) { if (w >= 0.2) add(best, tag, w); else if (w <= -0.15) add(worst, tag, -w); }
+  for (const k of Object.keys(up.fx)) {
+    const e = EFFECT_TAGS[k];
+    if (!e) continue;
+    for (const tag of e.best ?? []) add(best, tag, 0.3);
+    for (const tag of e.worst ?? []) add(worst, tag, 0.3);
+  }
+  for (const tag of [...best.keys()]) if (worst.has(tag)) { best.delete(tag); worst.delete(tag); } // efectos opuestos se anulan
+  const top = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map((e) => e[0]);
+  return { best: top(best), worst: top(worst) };
+}

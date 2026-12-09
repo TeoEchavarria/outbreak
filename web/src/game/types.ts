@@ -146,14 +146,18 @@ export interface GameState {
   history: { t: number; i: number; d: number; cure: number }[];
   nextId: number;
   dnaAcc?: number; // acumulador de ADN pasivo
+  dnaRate?: number; // ADN pasivo esperado por dia
+  dnaPassive?: number; // total de ADN pasivo entregado
+  dnaLast?: { tick: number; n: number }; // ultimo logro que dio ADN
   abil?: Record<string, number>; // dia en que cada habilidad vuelve a estar lista
   structs?: number[]; // paises con colonia/guarida
   boost?: Record<number, number>; // paises con alineacion cristalina hasta el dia
+  spent?: Record<string, number>; // ADN pagado por cada gen (para devolverlo)
   paid?: number; // genes comprados (sube el coste de los siguientes)
   flags: Record<string, number>;
   daily?: { inf: number; dead: number };
   level: number; // 0 = partida libre
   pathogen: string;
   baseFx: Partial<Effects>;
-  params: { cure: number; detect: number; measures: number; score: number };
+  params: { cure: number; detect: number; measures: number; dna: number; score: number };
 }
