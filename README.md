@@ -1,3 +1,62 @@
+# Outbreak 2026 — a **Plague Inc.-style** pandemic simulator for the web
+
+> 🦠 **Plague Inc. clone / Plague Inc.-inspired game** · **pandemic simulator** · **evolve a pathogen**, earn **DNA points**, beat the **Cure**.
+> Runs 100 % in the browser (React 19 + TypeScript + Vite). Real 2025 country data. 13-level campaign, **special plague types**, flat map **and** globe.
+
+*Fork of [ptwu/outbreak](https://github.com/ptwu/outbreak) (CS 3110 final project, OCaml, 2020), rewritten for the web.*
+**Not affiliated with Ndemic Creations or Plague Inc.** "Plague Inc." is their trademark; this project is an independent fan-made tribute that uses **no assets, names or code** from the original game.
+
+**Español:** simulador de pandemias estilo **Plague Inc.** que corre en el navegador, con datos reales de 2025, campaña de 13 niveles, tipos de patógeno especiales y mapa plano o globo. Abierto a colaboraciones.
+
+## ▶ Play it
+```bash
+cd web
+npm install
+npm run dev          # http://127.0.0.1:5173
+npm run build        # static site in web/dist
+npx vitest run       # engine tests
+```
+
+## 🔑 Plague Inc. keywords → what they are here
+| Plague Inc. concept | In Outbreak 2026 |
+|---|---|
+| **DNA points** | Click DNA bubbles on the map, plus passive DNA over time and milestone achievements. You start with **0 DNA**. |
+| **Evolve** (Transmission / Symptoms / Abilities) | 73 genes in a honeycomb tree. **Double-click** a gene to buy it. The game **pauses** while you decide. |
+| **Cure** | Global research that starts when rich countries detect you; slowed by *Drug resistance* and *Genetic hardening*. |
+| **Severity / Lethality / Infectivity** | Visibility, daily death rate and spread. Symptoms make countries detect you. |
+| **Airports, seaports, borders** | ✈ / ⚓ icons; countries close them. **Planes and ships animate on the map: white = healthy, red = infected.** |
+| **Plague types** | Virus, Bacteria, Fungus, Parasite + **special types** (see below). |
+| **Difficulty** | Casual / Normal / Brutal. |
+| **Country traits** | Every country has a personality: rich/poor, cold/temperate/humid/arid, sociable/reserved, rural/urban. Genes work differently in each. |
+| **Campaign** | 13 levels with objectives (infect N countries, % infected, % dead, extinction) and 3 stars. Everything is unlocked. |
+
+### Special plague types (original names, loosely inspired by Plague Inc.'s specials)
+Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, Shadow Plague, Alien Crystal (≈ *Xenolith*). Today they only change some engine rules; see **Help wanted**.
+
+## 🧪 What is verified and what is an approximation
+- Population, GDP, health spending, urbanization and air traffic come from the World Bank (latest available, population 2025); borders and flags from `mledoze/countries`; map from Natural Earth (`world-atlas`). See `web/scripts/build_data.py`.
+- Game rules are **our own simplification**, tuned with bots (`web/scripts/sim_pace.ts`, `sim_levels.ts`) so a normal game takes roughly 12–15 minutes at 1×. They do **not** predict anything real.
+- The Plague Inc. community wiki ([plagueinc.wiki.gg](https://plagueinc.wiki.gg)) documents the original's genes and special plagues. We used it only for ideas (e.g. *Air* genes helping in arid countries, *Water* genes in humid ones). Its pages carry an "may be outdated" notice, and the `DNA_Point` page was unavailable when we checked, so **the exact DNA rules of the original were not confirmed**.
+
+## 🙋 Help wanted (great first contributions)
+1. **A gene tree per special plague** — the wiki shows each special has its own: Neurax *Trojan Planes*, Necroa *Zombie Horde / Reanimate*, Simian *Travel / Create Colony*, Shadow *Blood Rage / Lair / Therianthropy*, Xenolith *Meteor / Crystal Alignment / Shatter*. Ours share the standard tree. Use **original names and art**.
+2. **Active abilities** (clickable powers with cooldowns) on the map.
+3. **DNA economy**: verify against the original and tune passive DNA / achievements / gene costs.
+4. **Country data**: add small countries missing from the 110 m map, or a higher-resolution map.
+5. **Globe mode** (Google-Earth-style rotation) — planned, not finished.
+6. **Touch / mobile UX**, accessibility, sound, translations (ES/EN today).
+7. More tests and balance runs.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests welcome.
+
+## 📁 Layout
+- `web/` — the new game (`src/game/` engine, data, levels, upgrades, traffic; `src/components/` UI).
+- `src/`, `webapp/`, `Makefile` — the original OCaml + React 2020 version, kept as legacy.
+
+---
+
+# Original project (2020)
+
 # `#outbreak;;` - A CS 3110 Final Project
 
 ## Created by Enoch Chen, Shefali Janorkar, and Peter Wu
