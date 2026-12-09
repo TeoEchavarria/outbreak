@@ -4,6 +4,7 @@ import { C_MAX, dnaFlow, dnaShape, dnaT0, JUMP_RECOVERY, jumpFactor, LMIN_DEFAUL
 import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { scoreOf } from './score';
+import { inheritAllowed, p0Of } from './modes';
 import { CARD_DECK, REGIONS, WORLD_EVENTS, regionMods, validateCard, type ActiveEvent } from './worldEvents';
 import { UPGRADES, UPGRADE_BY_ID, computeStats } from './upgrades';
 import { FAMILY_OF, familyOf, forkSiblings } from './families';
@@ -53,8 +54,8 @@ export function newGame(W: World, o: NewGameOptions): GameState {
     startId: o.startId,
     name: o.name.trim() || 'Patógeno X',
     upgrades: [...pt.free],
-    points: D0.points + (lv?.mods?.points ?? 0),
-    stats: computeStats(pt.free, pt.base),
+    points: p0Of(lv?.type ?? o.pathogen ?? 'virus') + D0.points + (lv?.mods?.points ?? 0),
+    stats: computeStats(pt.free, pt.base, lv?.type ?? o.pathogen ?? 'virus'),
     countries,
     cure: { started: false, progress: 0, rate: 0, startTick: -1 },
     awareness: 0,
@@ -251,7 +252,7 @@ export function excludedBy(g: GameState, id: string): string | null {
 
 export function canBuy(g: GameState, id: string): boolean {
   const up = UPGRADE_BY_ID.get(id);
-  return !!up && (!up.only || up.only === g.pathogen) && g.status === 'playing' && !g.upgrades.includes(id) && !excludedBy(g, id) && g.points >= costOf(g, id) && missingRequirements(g, id).length === 0;
+  return !!up && (!up.only || up.only === g.pathogen) && inheritAllowed(g.pathogen, id, up.cat === 'ability' && !up.only) && g.status === 'playing' && !g.upgrades.includes(id) && !excludedBy(g, id) && g.points >= costOf(g, id) && missingRequirements(g, id).length === 0;
 }
 
 export function buy(g: GameState, id: string): boolean {
@@ -261,7 +262,7 @@ export function buy(g: GameState, id: string): boolean {
   g.spent = { ...(g.spent ?? {}), [id]: price };
   if (!UPGRADE_BY_ID.get(id)?.only) g.paid = (g.paid ?? 0) + 1; // los genes de plaga especial no encarecen el resto
   g.upgrades.push(id);
-  g.stats = computeStats(g.upgrades, g.baseFx);
+  g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
   return true;
 }
 
@@ -277,7 +278,7 @@ export function devolve(g: GameState, id: string): boolean {
   const rest = { ...g.spent }; delete rest[id]; g.spent = rest;
   g.upgrades = g.upgrades.filter((x) => x !== id);
   if (!UPGRADE_BY_ID.get(id)?.only) g.paid = Math.max(0, (g.paid ?? 1) - 1);
-  g.stats = computeStats(g.upgrades, g.baseFx);
+  g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
   return true;
 }
 
@@ -359,7 +360,7 @@ export function step(g: GameState, W: World): void {
   g.pops = [];
   if (sp.leapEvery && g.tick % sp.leapEvery === 0) {
     g.baseFx.infectivity = (g.baseFx.infectivity ?? 0) + 0.012;
-    g.stats = computeStats(g.upgrades, g.baseFx);
+    g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
     log(g, 'leap');
   }
   const v = { ...g.stats };
@@ -601,7 +602,7 @@ export function step(g: GameState, W: World): void {
     if (pool.length) {
       const up = pick(g, pool);
       g.upgrades.push(up.id);
-      g.stats = computeStats(g.upgrades, g.baseFx);
+      g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
       log(g, 'mutation', { u: up.id });
     }
   }
@@ -682,11 +683,11 @@ export function labApply(g: GameState, W: World, p: LabParams): void {
 /** Compra todos los genes del tipo de plaga actual (ignora requisitos y bifurcaciones). */
 export function labBuyAll(g: GameState): void {
   for (const u of UPGRADES) if (!u.only || u.only === g.pathogen) if (!g.upgrades.includes(u.id)) g.upgrades.push(u.id);
-  g.stats = computeStats(g.upgrades, g.baseFx);
+  g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
 }
 export function labClearGenes(g: GameState): void {
   g.upgrades = [...PATHOGENS[g.pathogen as PathogenType].free];
-  g.stats = computeStats(g.upgrades, g.baseFx);
+  g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
   g.spent = {}; g.paid = 0;
 }
 /** Genera burbujas rojas y azules, aviones de la cura y una estructura para probar los efectos visuales. */

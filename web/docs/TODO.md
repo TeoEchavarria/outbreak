@@ -43,3 +43,9 @@
 - [x] sim_matrix.ts (9 tipos × 3 dificultades × 4 estrategias × semillas) y retoques de balance (ver BALANCE.md).
 - [x] Información como recurso: sin "Reconocimiento" (5 ADN, 30 días, CD 50) la cura se ve aproximada (~10 %), la tasa/ETA y las medidas por país se ocultan (capa Respuesta en 3 niveles) y el panel de diagnóstico avisa de que vas a ciegas.
 - [ ] Brutal con bots: 0–2/6 en varios tipos; falta un bot adaptativo o validación humana. Gusano neural en brutal 0/6. Simio brutal 0–1/6.
+
+## Actualización (sigmoide + modos especiales)
+- [x] ADN en S (sigmoide): `balance.ts` dnaBudget/dnaFlow/dnaShape; sim_pace: ADN/día 0.28 / 0.72 / 0.12 (inicio/medio/final); normal ≈ 18.9 min.
+- [x] Modos especiales: P0 por modo (kit raíz no completo), herencia ≤2 rasgos, pesos ω/ψ en computeStats, TypeScreen muestra P0 y kit. Tests en modes.test.ts.
+- [ ] Balance especiales con bots (`sim_special`): neural 2–5/8, shadow 0–4/8 (bot limitado: se autoextingue), xeno 0/8 solo estándar vs 6–7/8 con genes; necro/simia ganables. Documentado en BALANCE.md; falta un bot adaptativo.
+- [x] docs/MATH.md consolidado.

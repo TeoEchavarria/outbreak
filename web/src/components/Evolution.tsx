@@ -1,4 +1,5 @@
 import { diagnose } from '../game/diagnosis';
+import { inheritAllowed } from '../game/modes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Fit from './Fit';
 import { DEVOLVE_REFUND, canBuy, canDevolve, costOf, excludedBy, missingRequirements, visibility } from '../game/engine';
@@ -55,7 +56,7 @@ export interface Hive {
 }
 
 export function hiveLayout(cat: UpgradeCat, pathogen = '', aspect = 2.4): Hive {
-  const items = UPGRADES.filter((u) => (u.cat === cat || (cat === 'ability' && u.cat === 'special')) && (!u.only || u.only === pathogen));
+  const items = UPGRADES.filter((u) => (u.cat === cat || (cat === 'ability' && u.cat === 'special')) && (!u.only || u.only === pathogen) && inheritAllowed(pathogen, u.id, u.cat === 'ability' && !u.only));
   const ids = new Set(items.map((u) => u.id));
   const famOrder = new Map<string, number>();
   const count = new Map<string, number>();

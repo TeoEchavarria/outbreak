@@ -411,3 +411,5 @@ h1, h2, h3, p { margin: 0; }
 .leftdock .intel button, .leftdock .pulsebar button { width: 100%; min-width: 0; }
 .leftdock .pb-info { background: rgb(8, 20, 34); border-radius: 4px; padding: 2px 8px; }
 @media (max-width: 760px) { .ctry { left: 12px; top: auto; bottom: 128px; } .leftdock { width: 150px; } }
+
+.card3 .kit { font-size: 11px; opacity: 0.9; margin-top: 4px; line-height: 1.25; }

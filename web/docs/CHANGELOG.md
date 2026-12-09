@@ -12,3 +12,4 @@
 - Calibración: ingreso ADN/día por fase, θ_s y pars de capítulos 1–8, cure de 101 y 105.
 - Campaña progresiva bloqueada (visible), L_min (balance.ts terminalPressure), tests economy.test.ts ampliados.
 - sim_matrix.ts, ajustes de dificultad/tipos, mecánica de Reconocimiento (información exacta vs aproximada).
+- Sigmoide de ADN, modes.ts (P0, herencia, pesos), base de resistencias para modos especiales, docs/MATH.md.

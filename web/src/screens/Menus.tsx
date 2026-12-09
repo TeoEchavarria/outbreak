@@ -11,6 +11,8 @@ import ConfirmStart from '../components/ConfirmStart';
 import { TraitChips } from '../components/TraitChips';
 import Legend from '../components/Legend';
 import { useEffect, useState } from 'react';
+import { p0Of } from '../game/modes';
+import { SPECIAL_UPGRADES } from '../game/special_upgrades';
 
 const DEFAULT_NAME = '';
 
@@ -180,6 +182,7 @@ export function TypeScreen() {
         <h2>{info.name[lang]}</h2>
         <div className="art"><PathogenArt type={t} /></div>
         <p>{info.desc[lang]}</p>
+        {info.special && (() => { const r = SPECIAL_UPGRADES.filter((u) => u.only === t && u.requires.length === 0); return <p className="kit"><b>🧬 {p0Of(t)}</b> {lang === 'es' ? 'ADN inicial' : 'start DNA'} · {r.map((u) => `${u.name[lang]} ${u.cost}`).join(' · ')}</p>; })()}
       </div>
     );
   };

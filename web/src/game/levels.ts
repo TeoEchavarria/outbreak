@@ -58,27 +58,27 @@ export const PATHOGENS = {
 PATHOGENS.neural = {
   name: { es: 'Gusano neural', en: 'Neural Worm' }, special: true, color: '#d9660b',
   desc: { es: 'Muy sigiloso: apenas síntomas hasta infectar a la mitad del mundo. Sus "aviones troyanos" vuelan aunque cierren los aeropuertos.', en: 'Very stealthy: no real symptoms until half the world is infected. Its "trojan planes" fly even when airports close.' },
-  base: { stealth: 0.55, infectivity: -0.01 }, free: [], cure: 0.9, sp: { lateKill: 0.35, ignoreAirClosed: true },
+  base: { stealth: 0.55, infectivity: 0.004, heatRes: 0.2, coldRes: 0.2, aridRes: 0.2, drugRes: 0.15 }, free: [], cure: 0.75, sp: { lateKill: 0.35, ignoreAirClosed: true },
 };
 PATHOGENS.necro = {
   name: { es: 'Virus necro', en: 'Necro Virus' }, special: true, color: '#3b0d1a',
   desc: { es: 'Los muertos vuelven a infectar y cruzan fronteras. Cura más difícil.', en: 'The dead rise to infect again and cross borders. Harder to cure.' },
-  base: { antiCure: 0.1, land: 0.5 }, free: [], cure: 0.95, sp: { revive: 0.35 },
+  base: { antiCure: 0.1, land: 0.5 }, free: [], cure: 1.1, sp: { revive: 0.35 },
 };
 PATHOGENS.simian = {
   name: { es: 'Gripe simia', en: 'Simian Flu' }, special: true, color: '#a9780f',
   desc: { es: 'Cada cierto tiempo salta de especie y gana contagio. La cura arranca antes.', en: 'Periodically jumps species and gains infectivity. The cure starts earlier.' },
-  base: { infectivity: 0.01 }, free: [], cure: 1.0, sp: { leapEvery: 55 },
+  base: { infectivity: 0.015, heatRes: 0.2, coldRes: 0.2, aridRes: 0.2 }, free: [], cure: 1.2, sp: { leapEvery: 55 },
 };
 PATHOGENS.shadow = {
   name: { es: 'Plaga sombra', en: 'Shadow Plague' }, special: true, color: '#5b2d9e',
   desc: { es: 'Ignora el clima, vuela mejor y se vuelve más letal con los días.', en: 'Ignores climate, flies better and grows deadlier with time.' },
-  base: {}, free: [], cure: 1, sp: { noClimate: true, airBoost: 0.35, lethalRamp: 0.00003 },
+  base: { drugRes: 0.15, antiCure: 0.1, infectivity: 0.03 }, free: [], cure: 1, sp: { noClimate: true, airBoost: 0.35, lethalRamp: 0.00003 },
 };
 PATHOGENS.xeno = {
   name: { es: 'Cristal alienígena', en: 'Alien Crystal' }, special: true, color: '#2f7d32',
   desc: { es: 'Crece cuanto más se extiende y no entiende de hospitales. La cura es muy lenta.', en: 'Grows the more it spreads and ignores hospitals. The cure is very slow.' },
-  base: { infectivity: -0.02, antiCure: 0.2 }, free: [], cure: 0.8, sp: { snowball: 0.7, ignoreHealth: true },
+  base: { infectivity: 0.0, antiCure: 0.2, heatRes: 0.3, coldRes: 0.3, aridRes: 0.3 }, free: [], cure: 0.8, sp: { snowball: 0.7, ignoreHealth: true },
 };
 export const STANDARD_TYPES: PathogenType[] = ['bacteria', 'virus', 'fungus', 'parasite'];
 export const SPECIAL_TYPES: PathogenType[] = ['neural', 'necro', 'simian', 'shadow', 'xeno'];
@@ -157,9 +157,9 @@ export const LEVELS: Level[] = [
 ];
 
 export const SPECIAL_SCENARIOS: Level[] = [
-  { id: 101, type: 'neural', difficulty: 'normal', start: null, par: 1100, name: { es: 'Gusano silencioso', en: 'Silent Worm' }, desc: { es: 'Extingue a la humanidad con el gusano neural.', en: 'Wipe out humanity with the neural worm.' }, tip: { es: 'No te delata: hazlo letal solo cuando sea tarde para ellos.', en: 'It does not give you away: go lethal only when it is too late.' }, objective: { kind: 'extinction' }, mods: { cure: 0.72 } },
-  { id: 102, type: 'necro', difficulty: 'normal', start: null, par: 600, name: { es: 'Los que no descansan', en: 'The Restless' }, desc: { es: 'Mata al 80 % de la humanidad.', en: 'Kill 80% of humanity.' }, tip: { es: 'Los muertos siguen contagiando: no temas matar rápido.', en: 'The dead keep spreading: do not fear killing fast.' }, objective: { kind: 'deadPct', pct: 80 }, mods: { cure: 1.0 } },
-  { id: 103, type: 'simian', difficulty: 'normal', start: null, par: 520, name: { es: 'Salto de especie', en: 'Species Leap' }, desc: { es: 'Mata al 60 % antes de que llegue la cura.', en: 'Kill 60% before the cure arrives.' }, tip: { es: 'La cura empieza temprano. Corre.', en: 'The cure starts early. Run.' }, objective: { kind: 'deadPct', pct: 60 }, mods: { cure: 0.9 } },
+  { id: 101, type: 'neural', difficulty: 'normal', start: null, par: 1100, name: { es: 'Gusano silencioso', en: 'Silent Worm' }, desc: { es: 'Extingue a la humanidad con el gusano neural.', en: 'Wipe out humanity with the neural worm.' }, tip: { es: 'No te delata: hazlo letal solo cuando sea tarde para ellos.', en: 'It does not give you away: go lethal only when it is too late.' }, objective: { kind: 'extinction' }, mods: { cure: 0.7 } },
+  { id: 102, type: 'necro', difficulty: 'normal', start: null, par: 600, name: { es: 'Los que no descansan', en: 'The Restless' }, desc: { es: 'Mata al 80 % de la humanidad.', en: 'Kill 80% of humanity.' }, tip: { es: 'Los muertos siguen contagiando: no temas matar rápido.', en: 'The dead keep spreading: do not fear killing fast.' }, objective: { kind: 'deadPct', pct: 80 }, mods: { cure: 1.25 } },
+  { id: 103, type: 'simian', difficulty: 'normal', start: null, par: 520, name: { es: 'Salto de especie', en: 'Species Leap' }, desc: { es: 'Mata al 60 % antes de que llegue la cura.', en: 'Kill 60% before the cure arrives.' }, tip: { es: 'La cura empieza temprano. Corre.', en: 'The cure starts early. Run.' }, objective: { kind: 'deadPct', pct: 60 }, mods: { cure: 1.3 } },
   { id: 104, type: 'shadow', difficulty: 'normal', start: null, par: 800, name: { es: 'Noche eterna', en: 'Eternal Night' }, desc: { es: 'Extingue a la humanidad en brutal.', en: 'Wipe out humanity on brutal.' }, tip: { es: 'Sin límites de clima, la letalidad crece sola.', en: 'No climate limits, lethality grows on its own.' }, objective: { kind: 'extinction' }, mods: { cure: 0.95 } },
   { id: 105, type: 'xeno', difficulty: 'brutal', start: null, par: 600, name: { es: 'Cristal', en: 'Crystal' }, desc: { es: 'Transforma el 99 % del mundo (infectado o muerto).', en: 'Transform 99% of the world (infected or dead).' }, tip: { es: 'Crece sobre sí mismo: cuanto más, más rápido.', en: 'It snowballs: the more it has, the faster it goes.' }, objective: { kind: 'infectedPct', pct: 99 }, mods: { cure: 1.1 } },
 ];

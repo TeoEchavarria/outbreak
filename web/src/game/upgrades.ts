@@ -1,5 +1,7 @@
 import type { Effects, Upgrade, UpgradeCat } from './types';
 import { SPECIAL_UPGRADES } from './special_upgrades';
+import { FAMILY_OF } from './families';
+import { MODE_WEIGHTS, weightOf } from './modes';
 
 export const BASE_STATS: Effects = {
   infectivity: 0.08, air: 1, sea: 1, land: 1, severity: 0, lethality: 0,
@@ -106,13 +108,24 @@ export const SYMPTOM_COMBOS: { ids: [string, string]; fx: Partial<Effects>; es: 
   { ids: ['rash', 'fever'], fx: { crowd: 0.01, infectivity: 0.005 }, es: 'Erupciones + fiebre: contacto cercano', en: 'Rash + fever: close contact' },
 ];
 
-export function computeStats(owned: string[], base: Partial<Effects> = {}): Effects {
+const CHANNELS = ['air', 'sea', 'land', 'water', 'vector', 'animal', 'crowd', 'medical', 'airborne'] as const;
+export function computeStats(owned: string[], base: Partial<Effects> = {}, mode = ''): Effects {
+  const mw = MODE_WEIGHTS[mode];
   const s: Effects = { ...BASE_STATS };
   for (const [k, v] of Object.entries(base) as [keyof Effects, number][]) s[k] += v;
   for (const id of owned) {
     const up = UPGRADE_BY_ID.get(id);
     if (!up) continue;
-    for (const [k, v] of Object.entries(up.fx) as [keyof Effects, number][]) s[k] += v;
+    const fam = FAMILY_OF[id] ?? '';
+    for (const [k, v] of Object.entries(up.fx) as [keyof Effects, number][]) {
+      let w = 1;
+      if (mw && !up.only) {
+        if (up.cat === 'symptom' && k === 'infectivity') w = weightOf(mw.tau, id, fam);
+        else if (up.cat === 'symptom' && k === 'lethality') w = weightOf(mw.mu, id, fam);
+        else if ((CHANNELS as readonly string[]).includes(k)) w = weightOf(mw.psi, k, k);
+      }
+      s[k] += v * w;
+    }
   }
   for (const c of SYMPTOM_COMBOS) if (owned.includes(c.ids[0]) && owned.includes(c.ids[1])) for (const [k, v] of Object.entries(c.fx) as [keyof Effects, number][]) s[k] += v;
   return s;
