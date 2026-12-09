@@ -1,9 +1,10 @@
 import { chance, next, pick } from './rng';
 import { ABILITIES } from './abilities';
+import { C_MAX, incomeCapped, intensity, progressX, stepCost } from './balance';
 import { LEVELS, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { UPGRADES, UPGRADE_BY_ID, computeStats } from './upgrades';
-import { FAMILY_OF, forkSiblings } from './families';
+import { FAMILY_OF, familyOf, forkSiblings } from './families';
 import { familyAff, geneFamilyW } from './traits';
 import type { World } from './world';
 
@@ -13,9 +14,9 @@ export const DIFFICULTY: Record<Difficulty, { cure: number; detect: number; meas
   brutal: { cure: 1.75, detect: 0.72, measures: 1.3, points: 0, dna: 0.85, score: 1.6 },
 };
 
-const CURE_BASE_DAYS = 235;
+const CURE_BASE_DAYS = 345;
 const LETH_SCALE = 0.55; // ritmo de las muertes
-const BETA_SCALE = 0.33; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
+const BETA_SCALE = 0.235; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
 const AWARE_START = 0.04; // fraccion de capacidad cientifica alertada que inicia la investigacion
 const KILL_THRESHOLD = 200000; // sobrevivientes con los que la humanidad se da por extinta
 
@@ -103,7 +104,7 @@ function log(g: GameState, k: string, p: Record<string, string | number> = {}) {
 
 /** El ADN llega cada vez mas despacio: flujo ~ 1/(1+t/T), ADN acumulado ~ T*ln(1+t/T); la accion se concentra en el medio juego. */
 export const DNA_T = 420;
-export const DNA_SCALE = 0.85; // ajuste global de escasez (no se puede comprar todo)
+export const DNA_SCALE = 0.7; // ajuste global de escasez (no se puede comprar todo)
 export const dnaDecay = (tick: number) => 1 / (1 + tick / DNA_T);
 
 /** ADN pasivo esperado por dia: cae como 1/(1+t/150), asi que el acumulado crece como el logaritmo del tiempo. */
@@ -239,7 +240,10 @@ export function missingRequirements(g: GameState, id: string): string[] {
 /** Coste efectivo: cada gen comprado (no las mutaciones gratis) encarece los siguientes (+1 ADN cada 2-3 genes). */
 export function costOf(g: GameState, id: string): number {
   const up = UPGRADE_BY_ID.get(id);
-  return up ? up.cost + Math.floor((g.paid ?? 0) * 0.4) : 0;
+  if (!up) return 0;
+  const fam = familyOf(id);
+  const owned = g.upgrades.filter((u) => u !== id && familyOf(u) === fam && g.spent?.[u] !== undefined).length;
+  return stepCost(up.cost, owned, up.only ? 0 : (g.paid ?? 0));
 }
 
 /** Gen ya comprado que bloquea a este por pertenecer a la misma bifurcacion (o null). */
@@ -531,13 +535,17 @@ export function step(g: GameState, W: World): void {
 
   // --- ADN pasivo: el patogeno tambien genera puntos con el tiempo ---
   const act = Math.log10(1 + dayInf + 10 * dayDead) * 0.005 * (1 + v.severity / 10 + v.lethality * 15); // infectar y matar tambien da ADN
-  g.dnaRate = passiveDnaRate(g.tick, t.infectedCountries, g.structs?.length ?? 0, v.structDna, act) * D.dna;
+  const par = g.level ? (LEVELS.find((l) => l.id === g.level)?.par ?? 400) : 400;
+  const xp = progressX(g.tick, par, (t.i + t.d) / W.totalPop, g.cure.progress);
+  const inten = intensity(xp);
+  const activity = Math.log2(1 + t.infectedCountries) * (0.5 + (t.i + t.d) / W.totalPop) + act * 20;
+  g.dnaRate = (incomeCapped(activity, g.points) * (0.55 + 0.45 * inten) + (g.structs?.length ?? 0) * (0.18 + v.structDna) * Math.max(0, 1 - g.points / C_MAX) * Math.sqrt(dnaDecay(g.tick))) * D.dna;
   g.dnaAcc = (g.dnaAcc ?? 0) + g.dnaRate;
   if (g.dnaAcc >= 1) { const w = Math.floor(g.dnaAcc); g.dnaAcc -= w; g.points += w; g.dnaPassive = (g.dnaPassive ?? 0) + w; }
 
   // --- puntos de ADN (burbujas) ---
   if (t.infectedCountries > 0) {
-    const p = (0.1 + 0.004 * Math.min(25, t.infectedCountries)) * dnaDecay(g.tick) * DNA_SCALE * D.dna;
+    const p = (0.1 + 0.004 * Math.min(25, t.infectedCountries)) * dnaDecay(g.tick) * DNA_SCALE * D.dna * inten * (g.points >= C_MAX ? 0.2 : 1);
     if (chance(g, p)) {
       const cand: number[] = [];
       for (let a = 0; a < n; a++) if (cs[a].i >= 1) cand.push(a);

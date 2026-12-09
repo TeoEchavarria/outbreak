@@ -58,12 +58,13 @@ describe('habilidades activas', () => {
     expect(Math.abs(total(g) - W.totalPop) / W.totalPop).toBeLessThan(1e-9);
   });
   it('colonia: se crea una vez por pais y genera ADN con el tiempo', () => {
-    const g = mk('simian'); g.points = 99; buy(g, 'colonies');
+    const g = mk('simian'); g.points = 50; buy(g, 'colonies');
     const us = W.index.get('USA')!;
     expect(castAbility(g, W, 'colony', us)).toBe('');
     expect(g.structs).toContain(us);
     g.abil = {};
     expect(castAbility(g, W, 'colony', us)).toBe('badTarget');
+    g.points = 5;
     const p0 = g.points;
     for (let k = 0; k < 60; k++) step(g, W);
     expect(g.points).toBeGreaterThan(p0 + 5);

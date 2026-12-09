@@ -1,0 +1,33 @@
+// Constantes y formulas de la economia/ritmo (ver plan: techo de ADN, curva de ritmo, coste escalonado).
+export const C_MAX = 70; // techo de ADN acumulable: ahorrar tiene coste de oportunidad
+export const R_MAX = 0.7; // maximo ADN pasivo por dia
+export const K_INCOME = 0.08;
+export const FAMILY_R = 1.34; // crecimiento del coste por gen ya comprado en la misma familia
+export const GLOBAL_SURCHARGE = 0.35;
+
+export const I_BASE = 0.35;
+export const I_PEAK = 1.0;
+export const I_MU = 0.5;
+export const I_SIGMA = 0.17;
+
+/** Intensidad de ritmo/eventos segun el avance normalizado x en [0,1]: pico en el medio juego. */
+export function intensity(x: number): number {
+  const d = x - I_MU;
+  return I_BASE + I_PEAK * Math.exp(-(d * d) / (2 * I_SIGMA * I_SIGMA));
+}
+
+/** Avance normalizado: mitad tiempo respecto al par, mitad max(infeccion, cura). */
+export function progressX(tick: number, par: number, infFrac: number, cure: number): number {
+  const x = 0.5 * (tick / Math.max(60, par)) + 0.5 * Math.max(infFrac, cure / 100);
+  return Math.max(0, Math.min(1, x));
+}
+
+/** Ingreso pasivo acotado: min(Rmax, k*A*(1-P/Cmax)). */
+export function incomeCapped(activity: number, balance: number): number {
+  return Math.min(R_MAX, K_INCOME * activity * Math.max(0, 1 - balance / C_MAX));
+}
+
+/** Coste del enesimo gen de una familia: C0 * r^(n-1) (n = genes ya comprados + 1) + recargo global. */
+export function stepCost(base: number, ownedInFamily: number, paid: number): number {
+  return Math.round(base * Math.pow(FAMILY_R, ownedInFamily) + paid * GLOBAL_SURCHARGE);
+}

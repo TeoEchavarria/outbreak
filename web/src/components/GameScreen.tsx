@@ -18,7 +18,7 @@ import LabPanel from './LabPanel';
 import { UPGRADE_BY_ID } from '../game/upgrades';
 import type { GameState, NewsItem } from '../game/types';
 
-const SPEEDS: [number, string][] = [[0, '❚❚'], [1, '▶'], [2, '▶▶'], [4, '▶▶▶'], [8, '⏩']];
+const SPEEDS: [number, string][] = [[0, '❚❚'], [1, '▶'], [1.5, '▶▶'], [1.75, '▶▶▶']];
 
 
 export function newsText(n: NewsItem, tr: (k: string, p?: Record<string, string | number>) => string, lang: 'es' | 'en') {
@@ -85,9 +85,9 @@ export default function GameScreen() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'Escape') { useStore.getState().arm(null); toggleUpgrades(false); toggleNews(false); setWorld(false); setMenu(false); return; }
-      if (anyOpen && (e.code === 'Space' || (e.key >= '1' && e.key <= '4'))) return;
+      if (anyOpen && (e.code === 'Space' || (e.key >= '1' && e.key <= '3'))) return;
       if (e.code === 'Space') { e.preventDefault(); setSpeed(speed > 0 ? 0 : lastSpeed); }
-      else if (e.key >= '1' && e.key <= '4') setSpeed([1, 2, 4, 8][Number(e.key) - 1]);
+      else if (e.key >= '1' && e.key <= '3') setSpeed([1, 1.5, 1.75][Number(e.key) - 1]);
       else if (e.key === 'u' || e.key === 'U') toggleUpgrades();
       else if (e.key === 'n' || e.key === 'N') toggleNews();
       else if (e.key === 'm' || e.key === 'M') useStore.getState().toggleAudio();
