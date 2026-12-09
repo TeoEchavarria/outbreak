@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { BASE_COLOR, BORDERS_D, CENTER, MARKER_IDX, SHAPES } from '../game/geo';
 import { AIR_HUBS, PORT_HUBS } from '../game/traffic';
-import { VB, VIEW, clampView, fit, zoomAt } from '../game/view';
+import { VB, VIEW, clampView, fit, toScreen, zoomAt } from '../game/view';
 import { WORLD as W } from '../game/world';
 import { useStore } from '../store';
 import TrafficLayer from './TrafficLayer';
@@ -142,6 +142,7 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
         </g>
       </svg>
       {mode !== 'backdrop' && <TrafficLayer playing={playing} />}
+      {playing && game && <BubbleFinder bubbles={game.bubbles} cam={cam} onGo={(x, y) => { const { s, ox, oy } = fit(); VIEW.tx = (VIEW.w / 2 - ox) / s - VIEW.k * x; VIEW.ty = (VIEW.h / 2 - oy) / s - VIEW.k * y; clampView(); syncCam(); }} />}
       <svg className="map-svg overlay" viewBox={vb} preserveAspectRatio="xMidYMid meet">
         <g transform={tf}>
           {AIR_HUBS.map((i) => <Hub key={'a' + i} i={i} kind="air" k={k} closed={playing && !!game?.countries[i].airClosed} />)}
@@ -190,3 +191,35 @@ const Hub = memo(function Hub({ i, kind, k, closed }: { i: number; kind: 'air' |
 });
 
 export default memo(MapView);
+
+/** Ayuda visual: flechas en el borde del mapa hacia las burbujas de ADN que quedaron fuera de la vista. */
+function BubbleFinder({ bubbles, cam, onGo }: { bubbles: import('../game/types').Bubble[]; cam: { k: number; tx: number; ty: number }; onGo: (x: number, y: number) => void }) {
+  void cam;
+  const es = useStore((s) => s.lang) === 'es';
+  const hidden = useStore((s) => s.upgradesOpen || s.newsOpen);
+  const M = 34; // margen: lo tapado por la interfaz tambien cuenta como "fuera"
+  const topM = 70, botM = 100;
+  const out: { id: number; ax: number; ay: number; ang: number; x: number; y: number; cure: boolean; v: number }[] = [];
+  for (const b of bubbles) {
+    if (b.auto) continue;
+    const [x, y] = CENTER[b.c];
+    const [sx, sy] = toScreen(x, y);
+    if (sx >= M && sx <= VIEW.w - M && sy >= topM && sy <= VIEW.h - botM) continue;
+    const cx = VIEW.w / 2, cy = VIEW.h / 2;
+    const dx = sx - cx, dy = sy - cy;
+    const sc = Math.min((cx - M) / Math.max(1e-6, Math.abs(dx)), (cy - Math.max(topM, botM)) / Math.max(1e-6, Math.abs(dy)), 1e6);
+    out.push({ id: b.id, ax: cx + dx * sc, ay: cy + dy * sc, ang: Math.atan2(dy, dx), x, y, cure: b.kind === 'cure', v: b.value });
+  }
+  if (!out.length || hidden) return null;
+  return (
+    <div className="bfinder">
+      {out.slice(0, 8).map((o) => (
+        <button key={o.id} className={`barrow ${o.cure ? 'cure' : ''}`} style={{ left: o.ax, top: o.ay }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onGo(o.x, o.y); }} aria-label="bubble">
+          <span className="ar" style={{ transform: `rotate(${o.ang}rad)` }}>➤</span>
+          <span className="bv">{o.cure ? '✚' : '+' + o.v}</span>
+        </button>
+      ))}
+      <div className="bcount">⬤ {out.length} {es ? (out.length === 1 ? 'burbuja fuera de vista' : 'burbujas fuera de vista') : (out.length === 1 ? 'bubble off-screen' : 'bubbles off-screen')}</div>
+    </div>
+  );
+}

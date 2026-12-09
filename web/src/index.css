@@ -330,3 +330,25 @@ h1, h2, h3, p { margin: 0; }
 .labbtns button { background: rgba(255, 255, 255, 0.12); color: #fff; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 4px; padding: 4px 6px; font-size: 11px; font-weight: 700; }
 .labbtns button.on { background: #36b4d6; color: #02202e; }
 .labstat { margin-top: 6px; opacity: 0.8; font-size: 11px; }
+
+.bfinder { position: absolute; inset: 0; pointer-events: none; z-index: 12; }
+.barrow { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: flex; align-items: center; gap: 4px; background: rgba(20, 0, 10, 0.85); border: 2px solid #ff4f6a; color: #fff; border-radius: 20px; padding: 3px 9px 3px 6px; font-weight: 800; font-size: 13px; animation: bpulse 1s ease-in-out infinite; cursor: pointer; }
+.barrow.cure { border-color: #3fb8ff; }
+.barrow .ar { display: inline-block; color: #ff4f6a; font-size: 18px; line-height: 1; }
+.barrow.cure .ar { color: #3fb8ff; }
+@keyframes bpulse { 50% { transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 14px #ff4f6a; } }
+.bcount { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); background: rgba(20, 0, 10, 0.8); border: 1px solid #ff4f6a; border-radius: 14px; padding: 3px 12px; font-size: 12px; font-weight: 700; color: #fff; animation: bpulse2 1.4s ease-in-out infinite; }
+@keyframes bpulse2 { 50% { box-shadow: 0 0 12px #ff4f6a; } }
+
+.lvl-tabs { display: flex; justify-content: center; gap: 10px; margin: 4px 0 2px; }
+.lvl-tabs button { background: rgba(20, 0, 10, 0.55); color: #fff; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; padding: 8px 22px; font-size: clamp(15px, 2.6vh, 22px); font-weight: 800; }
+.lvl-tabs button.on { background: #c8123f; border-color: #fff; }
+.lvl-tabs button.special.on { background: #5b2d9e; }
+.lvl-tabs small { opacity: 0.7; margin-left: 6px; font-weight: 600; }
+.lvl-sub { text-align: center; color: #fff; opacity: 0.85; font-size: clamp(12px, 2vh, 16px); margin: 4px 0 8px; }
+.lvl-scene { position: relative; height: clamp(84px, 17vh, 150px); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.lvl-scene .ls-main { font-size: clamp(46px, 10vh, 86px); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5)); z-index: 2; }
+.lvl-scene .ls-a, .lvl-scene .ls-b { position: absolute; font-size: clamp(24px, 5vh, 44px); opacity: 0.55; }
+.lvl-scene .ls-a { left: 12%; top: 14%; } .lvl-scene .ls-b { right: 12%; bottom: 10%; }
+.lvl-scene .ls-badge { position: absolute; right: 8px; top: 8px; width: clamp(26px, 5vh, 40px); height: clamp(26px, 5vh, 40px); background: rgba(0, 0, 0, 0.45); border-radius: 50%; padding: 4px; z-index: 3; }
+.lvl-scene .ls-badge svg { width: 100%; height: 100%; }

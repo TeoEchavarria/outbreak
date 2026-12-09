@@ -16,9 +16,10 @@ describe('arbol progresivo', () => {
     expect(roots.length).toBeLessThan(10);
     expect(visibleOf(['air1'], 'transmission')).toEqual(expect.arrayContaining(['air2', 'tourism']));
   });
-  it('un gen con varios requisitos solo aparece cuando se tienen todos', () => {
-    expect(visibleOf(['organfail'], 'symptom')).not.toContain('neuro');
-    expect(visibleOf(['organfail', 'coma'], 'symptom')).toContain('neuro');
+  it('un gen con varios requisitos aparece con cualquiera de ellos', () => {
+    expect(visibleOf([], 'symptom')).not.toContain('neuro');
+    expect(visibleOf(['organfail'], 'symptom')).toContain('neuro'); // caminos alternativos: basta uno de los requisitos
+    expect(visibleOf(['coma'], 'symptom')).toContain('neuro');
   });
 });
 

@@ -3,7 +3,7 @@ import Fit from './Fit';
 import { DEVOLVE_REFUND, canBuy, canDevolve, costOf, excludedBy, missingRequirements, visibility } from '../game/engine';
 import { PATHOGENS, type PathogenType } from '../game/levels';
 import type { Effects, GameState, UpgradeCat } from '../game/types';
-import { UPGRADES, UPGRADE_BY_ID } from '../game/upgrades';
+import { BASE_STATS, UPGRADES, UPGRADE_BY_ID } from '../game/upgrades';
 import { fmt, fmtShort } from '../i18n';
 import { WORLD as W } from '../game/world';
 import { useStore } from '../store';
@@ -14,13 +14,14 @@ import * as audio from '../game/audio';
 
 export const ICONS: Record<string, string> = {
   surfaces: '🧴', tourism: '🧳', sewage: '🚽', cargo: '📦', transplant: '🏥', bats: '🦇', pets: '🐕', migrants: '🚶',
-  headache: '🤕', sweating: '💦', insomnia: '🥱', rash: '🔴', highfever: '🔥', vomiting: '🤮', anemia: '🩹', ulcers: '🕳️', abscesses: '🟠', inflammation: '🌋', paralysis: '🦽', seizures: '⚡', delirium: '🌀', cardiac: '💔', cysts: '🫧', bloodthirst: '🧛', collapse: '🕳️',
+  headache: '🤕', sweating: '💦', insomnia: '🥱', rash: '🔴', highfever: '🔥', vomiting: '🤮', anemia: '🩹', ulcers: '🦠', abscesses: '🟠', inflammation: '🌋', paralysis: '🦽', seizures: '⚡', delirium: '🌀', cardiac: '💔', cysts: '🫧', bloodthirst: '🧛', collapse: '💥',
   arid1: '🌵', arid2: '🏜️', adapt: '🦎', antibiotic: '💊', sabotage: '🧨', dodge: '🎯', hide: '🫥', quarantine: '🚧', smuggle: '🚪', airfilter: '🛩️', fastmut: '⏩',
   trojan1: '✈️', trojan2: '🛫', trojan3: '🛩️', roamers1: '🧳', roamers2: '🎫', breach: '🧠', aggression: '😠', hallucinations: '🌀', psychosis: '🤪', brainhemorrhage: '🩸', control: '🎛️', transcend: '👁️',
   horde1: '🧟', horde2: '🧟‍♂️', horde3: '📣', speed1: '🏃', speed2: '🦵', reanim1: '⚰️', reanim2: '🧬', reanim3: '🧠', decay1: '⏳', decay2: '🧪', mummify: '🏺', fluids: '🩸', bite: '🦷',
   colonies: '🛖', education: '🎓', cohesion: '🤝', migration: '🚶', travel: '🐒', logistics: '📦', seafaring: '⛵', pathfinders: '🧭', neurogenesis: '🧠', warpaint: '🎨', covert: '🕵️', primal: '🦍',
   therian: '🦇', wing1: '🪽', wing2: '💨', rage: '🩸', adrenal: '⚡', infiltration: '🌑', fury: '😈', lair: '🏚️', healing: '💞', ritual: '🕯️', nightwraith: '👻', bloodline: '🧛',
   meteor: '☄️', geode: '💎', shower: '🌠', armageddon: '🌋', align: '🔷', bonding: '⚛️', amplify: '📡', shatter: '💥', bloom: '🌸', hydrophobic: '💧', solute: '🧂', lattice: '🔹', lattice2: '🔷',
+  metabolic: '⚡', catalytic: '⚗️', ionised: '🧬',
   contact: '🤝', air1: '🌬️', air2: '💨', water1: '💧', water2: '🍽️', blood: '🩸', insects: '🦟', birds: '🐦', rodents: '🐀', livestock: '🐄', events: '🎉',
   cough: '😷', sneeze: '🤧', fever: '🌡️', nausea: '🤢', diarrhea: '💩', pneumonia: '🫁', lungfail: '🫁', hemorrhage: '🩸', organfail: '🫀', immunodef: '🛡️',
   necrosis: '☠️', coma: '😴', neuro: '🧠',
@@ -37,7 +38,10 @@ const nb = (c: number, r: number): [number, number][] => {
 const key = (c: number, r: number) => c + ',' + r;
 const ux = (c: number) => c * 0.75;
 const uy = (c: number, r: number) => (r + (c & 1 ? 0.5 : 0)) * 0.866;
-const hashStr = (t: string) => { let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+
+/** Contagio total: base + canales de transmision (agua, vectores, animales, multitudes, medico, aire seco). */
+const contagionOf = (s: Effects) => s.infectivity + s.water + s.vector + s.animal + s.crowd + s.medical + s.airborne;
+const MAX_CONTAGION = UPGRADES.filter((u) => !u.only).reduce((sum, u) => sum + (u.fx.infectivity ?? 0) + (u.fx.water ?? 0) + (u.fx.vector ?? 0) + (u.fx.animal ?? 0) + (u.fx.crowd ?? 0) + (u.fx.medical ?? 0) + (u.fx.airborne ?? 0), 0);
 
 export interface Hive {
   items: ReturnType<typeof UPGRADES.filter>;
@@ -52,85 +56,56 @@ export interface Hive {
 export function hiveLayout(cat: UpgradeCat, pathogen = '', aspect = 2.4): Hive {
   const items = UPGRADES.filter((u) => u.cat === cat && (!u.only || u.only === pathogen));
   const ids = new Set(items.map((u) => u.id));
-  const fams = new Map<string, typeof items>();
-  for (const u of items) { const f = familyOf(u.id); if (!fams.has(f)) fams.set(f, []); fams.get(f)!.push(u); }
+  const famOrder = new Map<string, number>();
+  const count = new Map<string, number>();
+  for (const u of items) count.set(familyOf(u.id), (count.get(familyOf(u.id)) ?? 0) + 1);
+  [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)! || a.localeCompare(b)).forEach((f, i) => famOrder.set(f, i));
+  // familia por familia (las mayores primero), respetando el orden de dependencias
+  const order = [...items].sort((a, b) => famOrder.get(familyOf(a.id))! - famOrder.get(familyOf(b.id))! || items.indexOf(a) - items.indexOf(b));
 
-  // 1) racimo compacto dentro de cada familia
-  const local = new Map<string, Map<string, [number, number]>>();
-  const depth = new Map<string, number>();
-  for (const [f, mem] of fams) {
-    const cells = new Map<string, [number, number]>();
-    const taken = new Set<string>();
-    for (const u of mem) {
-      const parents = u.requires.filter((r) => ids.has(r) && familyOf(r) === f && cells.has(r));
-      depth.set(u.id, parents.length ? 1 + Math.max(...parents.map((p) => depth.get(p)!)) : 1);
-      let best: [number, number] = [0, 0];
-      if (taken.size > 0) {
-        const placed = [...cells.values()];
-        const cx = placed.reduce((s, c) => s + ux(c[0]), 0) / placed.length, cy = placed.reduce((s, c) => s + uy(c[0], c[1]), 0) / placed.length;
-        const base = parents.length ? parents.map((p) => cells.get(p)!) : placed;
-        let bs = Infinity;
-        for (const [c, r] of base) for (const [nc, nr] of nb(c, r)) {
-          if (taken.has(key(nc, nr))) continue;
-          const sc = Math.hypot(ux(nc) - cx, uy(nc, nr) - cy) + (parents.length ? 0 : 0.3);
-          if (sc < bs - 1e-9 || (Math.abs(sc - bs) < 1e-9 && (nr < best[1] || (nr === best[1] && nc < best[0])))) { bs = sc; best = [nc, nr]; }
-        }
-      }
-      cells.set(u.id, best); taken.add(key(best[0], best[1]));
-    }
-    local.set(f, cells);
-  }
-
-  // 2) reparto de racimos por el tablero (mayor a menor, con 1 celda de separacion)
-  const order = [...fams.keys()].sort((a, b) => fams.get(b)!.length - fams.get(a)!.length || a.localeCompare(b));
-  const rels = new Map<string, { rel: [string, number, number][]; w: number; h: number }>();
-  for (const f of order) {
-    const arr = [...local.get(f)!.entries()];
-    const minC = Math.min(...arr.map((e) => e[1][0])), minR = Math.min(...arr.map((e) => e[1][1]));
-    const dc0 = minC & 1 ? minC - 1 : minC; // el desplazamiento de columnas debe ser par para conservar la rejilla
-    const rel = arr.map(([id, [c, r]]) => [id, c - dc0, r - minR] as [string, number, number]);
-    rels.set(f, { rel, w: Math.max(...rel.map((e) => e[1])) + 1, h: Math.max(...rel.map((e) => e[2])) + 1 });
-  }
-  // columnas de racimos: la que mas se acerque a la proporcion del area disponible segun el tamano medio de los racimos
-  const avgW = order.reduce((s2, f) => s2 + rels.get(f)!.w, 0) / order.length + 1;
-  const avgH = order.reduce((s2, f) => s2 + rels.get(f)!.h, 0) / order.length + 1;
-  let gcols = 1, bestErr = Infinity;
-  for (let g2 = 1; g2 <= order.length; g2++) {
-    const asp = (g2 * avgW * 0.75) / (Math.ceil(order.length / g2) * avgH * 0.866);
-    const err = Math.abs(Math.log(asp / aspect));
-    if (err < bestErr) { bestErr = err; gcols = g2; }
-  }
-  const grows = Math.ceil(order.length / gcols);
-  const colsT = Math.round(gcols * avgW), rowsT = Math.round(grows * avgH);
-  const occ = new Map<string, string>(); // celda -> familia
+  const wy = Math.max(1, aspect / 1.35); // penaliza crecer en vertical para que la masa salga ancha, como el area
+  const occ = new Map<string, string>();
   const at = new Map<string, [number, number]>();
-  order.forEach((f, idx) => {
-    const { rel, w, h } = rels.get(f)!;
-    const gx = idx % gcols, gy = Math.floor(idx / gcols);
-    const jitter = (hashStr(f) % 3) - 1;
-    const ax = ((gx + 0.5) / gcols) * colsT + jitter * 0.5, ay = ((gy + 0.5) / grows) * rowsT + (gx % 2 ? 0.7 : -0.4);
-    let best: [number, number] | null = null, bd = Infinity;
-    for (let R = 1; R < rowsT + 8; R++) for (let C = 2; C < colsT + 8; C += 2) {
-      let ok = true;
-      for (const [, rc, rr] of rel) {
-        const cc = C + rc, r2 = R + rr;
-        if (occ.has(key(cc, r2))) { ok = false; break; }
-        for (const [nc, nr] of nb(cc, r2)) { const o = occ.get(key(nc, nr)); if (o && o !== f) { ok = false; break; } }
-        if (!ok) break;
+  const famCells = new Map<string, [number, number][]>();
+  const place = (id: string, c: number, r: number) => { occ.set(key(c, r), id); at.set(id, [c, r]); const f = familyOf(id); famCells.set(f, [...(famCells.get(f) ?? []), [c, r]]); };
+  for (const u of order) {
+    const f = familyOf(u.id);
+    const parents = u.requires.filter((r) => at.has(r));
+    if (at.size === 0) { place(u.id, 0, 0); continue; }
+    const placed = [...at.values()];
+    const cx = placed.reduce((s, x) => s + ux(x[0]), 0) / placed.length, cy = placed.reduce((s, x) => s + uy(x[0], x[1]), 0) / placed.length;
+    const fam = famCells.get(f);
+    const fx = fam ? fam.reduce((s, x) => s + ux(x[0]), 0) / fam.length : cx, fy = fam ? fam.reduce((s, x) => s + uy(x[0], x[1]), 0) / fam.length : cy;
+    const base = parents.length ? parents.map((p) => at.get(p)!) : fam ?? placed;
+    let best: [number, number] | null = null, bs = Infinity;
+    let frontier = base.slice(); const seen = new Set(base.map((x) => key(x[0], x[1])));
+    for (let ring = 0; ring < 6 && !best; ring++) {
+      const nextF: [number, number][] = [];
+      for (const [c, r] of frontier) for (const [nc, nr] of nb(c, r)) {
+        const k = key(nc, nr);
+        if (seen.has(k)) continue;
+        seen.add(k); nextF.push([nc, nr]);
+        if (occ.has(k)) continue;
+        const neighborsOcc = nb(nc, nr).filter(([a2, b2]) => occ.has(key(a2, b2))).length;
+        const sc = Math.hypot(ux(nc) - cx, (uy(nc, nr) - cy) * wy) + 0.6 * Math.hypot(ux(nc) - fx, uy(nc, nr) - fy) - 0.4 * neighborsOcc + ring * 1.5;
+        if (sc < bs - 1e-9 || (Math.abs(sc - bs) < 1e-9 && best && (nr < best[1] || (nr === best[1] && nc < best[0])))) { bs = sc; best = [nc, nr]; }
       }
-      if (!ok) continue;
-      const d = Math.hypot(ux(C + w / 2) - ux(ax), uy(C, R + h / 2) - uy(0, ay)) + R * 0.001;
-      if (d < bd) { bd = d; best = [C, R]; }
+      frontier = nextF;
     }
-    const [C, R] = best ?? [2, 1];
-    for (const [id, rc, rr] of rel) { at.set(id, [C + rc, R + rr]); occ.set(key(C + rc, R + rr), f); }
-  });
-
-  // 3) ranuras vacias de un anillo alrededor de cada racimo + recorte del tablero
+    const [c, r] = best ?? [0, 0];
+    place(u.id, c, r);
+  }
+  // profundidad dentro de la familia (el camino mas corto entre los padres alternativos)
+  const depth = new Map<string, number>();
+  for (const u of items) {
+    const ps = u.requires.filter((r) => ids.has(r) && familyOf(r) === familyOf(u.id) && depth.has(r));
+    depth.set(u.id, ps.length ? 1 + Math.min(...ps.map((p) => depth.get(p)!)) : 1);
+  }
+  // ranuras vacias alrededor y recorte del tablero a los genes
   const ghostSet = new Set<string>();
   for (const k of occ.keys()) {
     const [c, r] = k.split(',').map(Number);
-    for (const [nc, nr] of nb(c, r)) if (!occ.has(key(nc, nr)) && nc >= 0 && nr >= 0) ghostSet.add(key(nc, nr));
+    for (const [nc, nr] of nb(c, r)) if (!occ.has(key(nc, nr))) ghostSet.add(key(nc, nr));
   }
   const all = [...at.values()];
   let minC = Math.min(...all.map((x) => x[0])); const minR = Math.min(...all.map((x) => x[1]));
@@ -209,7 +184,7 @@ export function Evolution({ g }: { g: GameState }) {
   const up = sel ? UPGRADE_BY_ID.get(sel) : null;
   const vis = visibility(g);
   const meters: [string, number, string][] = [
-    [tr('stat.infectivity'), Math.min(1, (g.stats.infectivity - 0.08) / 0.45), '#ff3c8e'],
+    [tr('stat.infectivity'), Math.min(1, Math.max(0, (contagionOf(g.stats) - contagionOf(BASE_STATS)) / MAX_CONTAGION)), '#ff3c8e'],
     [tr('stat.severity'), vis, '#f2c40d'],
     [tr('stat.lethality'), Math.min(1, g.stats.lethality / 0.09), '#e8283c'],
   ];

@@ -38,6 +38,8 @@ Neural Worm (≈ *Neurax Worm*), Necro Virus (≈ *Necroa Virus*), Simian Flu, S
 ## 🔊 Sound, lab and layout
 - **Sound** is generated in the browser (no audio files): soft ambient chord pads plus a gentle chime for every DNA point (passive, bubble or achievement). Toggle with 🔊 or the `M` key.
 - **Lab** (Play → Lab): a sandbox with every gene bought and sliders for infection, deaths, cure, alerted countries, measures, closures, DNA and day, plus buttons to spawn bubbles, cure planes and news. Great for checking visuals.
+- **Gene tree**: one dense honeycomb per tab; a gene needs only ONE of its listed requirements, so there are several paths to the same gene.
+- **Find your DNA bubbles**: bubbles outside the visible map are flagged with arrows on the edge (click to jump to them).
 - **No scrolling anywhere**: screens and dialogs scale to fit; the gene tree resizes its hexagons to fit its area.
 
 ## 🧪 What is verified and what is an approximation

@@ -111,3 +111,25 @@ describe('recoleccion automatica', () => {
     expect(delayed).toBe(true);
   });
 });
+
+describe('limite de aviones de la cura', () => {
+  it('el maximo a la vez crece con el avance de la cura y la gente viva', () => {
+    const maxFlights = (progress: number, aliveFrac: number) => {
+      const g = mk(); runUntilCure(g);
+      let max = 0;
+      for (let k = 0; k < 220 && g.status === 'playing'; k++) {
+        g.cure.progress = progress;
+        const dead = W.totalPop * (1 - aliveFrac);
+        if (aliveFrac < 1) for (const c of g.countries) { const d = Math.min(c.s, c.s * (1 - aliveFrac) * 0.5); c.s -= d; c.d += d; void dead; }
+        step(g, W);
+        g.cure.progress = progress;
+        max = Math.max(max, g.cureFlights?.length ?? 0);
+      }
+      return max;
+    };
+    const low = maxFlights(8, 1), high = maxFlights(95, 1);
+    expect(low).toBeLessThanOrEqual(1);
+    expect(high).toBeGreaterThan(low);
+    expect(high).toBeLessThanOrEqual(8);
+  });
+});

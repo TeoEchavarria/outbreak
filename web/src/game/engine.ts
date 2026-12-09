@@ -231,7 +231,9 @@ export function castAbility(g: GameState, W: World, id: string, to: number): str
 
 export function missingRequirements(g: GameState, id: string): string[] {
   const up = UPGRADE_BY_ID.get(id);
-  return up ? up.requires.filter((r) => !g.upgrades.includes(r)) : [];
+  // varios requisitos = caminos alternativos: basta con tener UNO de ellos
+  if (!up || up.requires.length === 0 || up.requires.some((r) => g.upgrades.includes(r))) return [];
+  return up.requires;
 }
 
 /** Coste efectivo: cada gen comprado (no las mutaciones gratis) encarece los siguientes (+1 ADN cada 2-3 genes). */
@@ -509,7 +511,10 @@ export function step(g: GameState, W: World): void {
     for (let a2 = 0; a2 < n; a2++) if (cs[a2].detected && cs[a2].s + cs[a2].i > 1) detected.push(a2);
     const targets: number[] = [];
     for (let a2 = 0; a2 < n; a2++) if (cs[a2].i >= 1) targets.push(a2);
-    if (detected.length && targets.length && chance(g, 0.03 + 0.08 * (g.cure.progress / 100))) {
+    // maximo de aviones a la vez: proporcional a la gente viva y al avance de la cura (siempre al menos 1)
+    const aliveFrac = Math.max(0, (t.s + t.i) / tp);
+    const cap = Math.max(1, Math.round(8 * aliveFrac * (g.cure.progress / 100)));
+    if (detected.length && targets.length && (g.cureFlights?.length ?? 0) < cap && chance(g, 0.03 + 0.08 * (g.cure.progress / 100))) {
       const dur = 5 + Math.floor(next(g) * 4);
       (g.cureFlights ??= []).push({ id: g.nextId++, from: pick(g, detected), to: pick(g, targets), t: g.tick, arrive: g.tick + dur });
     }

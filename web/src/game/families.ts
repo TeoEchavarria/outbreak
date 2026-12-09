@@ -64,5 +64,5 @@ export const forkSiblings = (id: string): string[] => {
 
 /** Un gen es visible si ya esta comprado o todos sus requisitos lo estan (las raices siempre se ven). */
 export function isVisibleGene(owned: string[], requires: string[], id: string): boolean {
-  return owned.includes(id) || requires.every((r) => owned.includes(r));
+  return owned.includes(id) || requires.length === 0 || requires.some((r) => owned.includes(r));
 }

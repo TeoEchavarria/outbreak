@@ -88,18 +88,56 @@ const objText = (lv: Level, tr: (k: string, p?: Record<string, string | number>)
 };
 export { objText };
 
+/** Ilustracion de cada nivel: escena con emojis grandes que dicen de que trata + el icono del patogeno. */
+const LEVEL_SCENE: Record<number, { e: string[]; bg: string }> = {
+  1: { e: ['🧍', '🤒', '🌍'], bg: 'linear-gradient(135deg,#7a1230,#2a0814)' },
+  2: { e: ['🤧', '❄️', '🌡️'], bg: 'linear-gradient(135deg,#2a4f7a,#0e1a2c)' },
+  3: { e: ['💊', '🦠', '🛡️'], bg: 'linear-gradient(135deg,#5a2a6e,#1c0a26)' },
+  4: { e: ['🏝️', '🌊', '✈️'], bg: 'linear-gradient(135deg,#0f6a8a,#08202c)' },
+  5: { e: ['🍄', '🌧️', '🌿'], bg: 'linear-gradient(135deg,#4a6b2a,#13200a)' },
+  6: { e: ['☠️', '🌍', '💀'], bg: 'linear-gradient(135deg,#6a1010,#1a0404)' },
+  7: { e: ['🚨', '🏥', '😷'], bg: 'linear-gradient(135deg,#8a4a0a,#2a1404)' },
+  8: { e: ['☄️', '🔥', '🌋'], bg: 'linear-gradient(135deg,#7a1a05,#1a0602)' },
+  9: { e: ['🧠', '🪱', '🤫'], bg: 'linear-gradient(135deg,#8a5a1a,#2a1a08)' },
+  10: { e: ['🧟', '⚰️', '🌑'], bg: 'linear-gradient(135deg,#2a2a2a,#050505)' },
+  11: { e: ['🐒', '🧬', '🌴'], bg: 'linear-gradient(135deg,#8a7a1a,#2a2208)' },
+  12: { e: ['🌙', '👁️', '🦇'], bg: 'linear-gradient(135deg,#3a1a7a,#0a0420)' },
+  13: { e: ['💎', '👽', '🛸'], bg: 'linear-gradient(135deg,#2a7a3a,#071a0c)' },
+};
+function LevelArt({ id, type }: { id: number; type: PathogenType }) {
+  const sc = LEVEL_SCENE[id];
+  return (
+    <div className="lvl-scene" style={{ background: sc?.bg }}>
+      <span className="ls-main">{sc?.e[0]}</span>
+      <span className="ls-a">{sc?.e[1]}</span>
+      <span className="ls-b">{sc?.e[2]}</span>
+      <span className="ls-badge"><PathogenArt type={type} /></span>
+    </div>
+  );
+}
+
 export function LevelsScreen() {
   const { tr, lang } = useTr();
   const go = useStore((s) => s.go);
   const progress = useStore((s) => s.progress);
   const startSetup = useStore((s) => s.startSetup);
+  const [tab, setTab] = useState<'normal' | 'special'>('normal');
+  const list = LEVELS.filter((lv) => !!PATHOGENS[lv.type].special === (tab === 'special'));
+  const es = lang === 'es';
   return (
     <Backdrop>
       <BackBtn onClick={() => go('play')} />
       <Screen>
         <h1 className="title">{tr('level.title')}</h1>
+        <div className="lvl-tabs">
+          <button className={tab === 'normal' ? 'on' : ''} onClick={() => setTab('normal')}>{es ? 'Campaña normal' : 'Standard campaign'} <small>{LEVELS.filter((l) => !PATHOGENS[l.type].special).length}</small></button>
+          <button className={tab === 'special' ? 'on special' : 'special'} onClick={() => setTab('special')}>★ {es ? 'Modos especiales' : 'Special modes'} <small>{LEVELS.filter((l) => PATHOGENS[l.type].special).length}</small></button>
+        </div>
+        <p className="lvl-sub">{tab === 'normal'
+          ? (es ? 'Virus, bacterias, hongos y parásitos: aprende las reglas del contagio.' : 'Viruses, bacteria, fungi and parasites: learn how contagion works.')
+          : (es ? 'Plagas con reglas propias, genes exclusivos y habilidades activas.' : 'Plagues with their own rules, exclusive genes and active abilities.')}</p>
         <div className="grid-levels">
-          {LEVELS.map((lv) => {
+          {list.map((lv) => {
             const info = PATHOGENS[lv.type];
             const st = progress.stars[lv.id] ?? 0;
             return (
@@ -107,7 +145,7 @@ export function LevelsScreen() {
                 onClick={() => startSetup({ level: lv.id, name: DEFAULT_NAME, difficulty: lv.difficulty, autoCollect: false, pathogen: lv.type })}>
                 <div className="lvl-n">{tr('level.label', { n: lv.id })} · {info.name[lang]} · {tr('new.' + lv.difficulty)}</div>
                 <h2 style={{ fontSize: 'clamp(18px,3vh,26px)' }}>{lv.name[lang]}</h2>
-                <div className="art" style={{ minHeight: 70 }}><PathogenArt type={lv.type} /></div>
+                <LevelArt id={lv.id} type={lv.type} />
                 <p>{objText(lv, tr)}</p>
                 <p className="stars">{'★'.repeat(st)}<span style={{ opacity: 0.3 }}>{'★'.repeat(3 - st)}</span></p>
               </div>
