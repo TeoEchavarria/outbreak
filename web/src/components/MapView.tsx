@@ -6,7 +6,7 @@ import { WORLD as W } from '../game/world';
 import { useStore } from '../store';
 import TrafficLayer from './TrafficLayer';
 
-import { countryColor, css, mix } from '../game/colors';
+import { LOCKED, countryColor, css, mix } from '../game/colors';
 
 export interface MapProps {
   mode: 'play' | 'pick' | 'backdrop';
@@ -15,6 +15,7 @@ export interface MapProps {
   tint?: boolean; // pantalla de evolucion: mapa rosado con rejilla
 }
 
+const RING: Record<string, string> = { infection: '#ffffff', wealth: '#ff3df2', response: '#ffee33' }; // contraste por capa
 function MapView({ mode, allowed, onPick, tint }: MapProps) {
   const version = useStore((s) => s.version);
   const game = useStore((s) => s.game);
@@ -102,7 +103,7 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
       if (mode === 'pick') {
         const ok = !allowed || allowed.includes(W.countries[idx].id);
         const lit = hover === idx && ok;
-        return css(ok ? mix(base, [255, 255, 255], lit ? 0.35 : 0) : mix(base, [40, 50, 60], 0.55));
+        return css(ok ? mix(base, [255, 255, 255], lit ? 0.35 : 0) : LOCKED);
       }
       return css(base);
     }
@@ -154,7 +155,9 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); setPops((p) => [...p, { id: b.id, x, y, v: b.kind === 'cure' ? -1 : b.value }]); setTimeout(() => setPops((p) => p.filter((q) => q.id !== b.id)), 900); collect(b.id); }}>
                 <g transform={`translate(${b.ox} ${b.oy})`}>
-                  <circle r="9.5" fill={b.kind === 'cure' ? 'url(#cbub)' : 'url(#bub)'} stroke="#fff" strokeWidth="1.2" className={`bub-c ${b.kind === 'cure' ? 'cure' : ''}`} />
+                  <circle r="17" fill="none" stroke="#000" strokeWidth="5" opacity="0.55" className="bub-ring" />
+                  <circle r="17" fill="none" stroke={RING[layer]} strokeWidth="2.6" className="bub-ring" />
+                  <circle r="12.5" fill={b.kind === 'cure' ? 'url(#cbub)' : 'url(#bub)'} stroke="#fff" strokeWidth="1.2" className={`bub-c ${b.kind === 'cure' ? 'cure' : ''}`} />
                   <text y="3.4" textAnchor="middle" className="bub-t">{b.kind === 'cure' ? '✚' : '+' + b.value}</text>
                 </g>
               </g>

@@ -13,9 +13,9 @@
 - [ ] Campaña infinita progresiva (progressive.ts) + estrellas/puntaje
 - [ ] Ranking: cliente local + servidor opcional MongoDB (sin credenciales en repo)
 ## Visual / UX
-- [ ] Contagio/muerte por relleno de país + fronteras siempre visibles (mapa y globo)
-- [ ] Países bloqueados en gris en PickScreen
+- [x] Contagio/muerte por relleno de país + fronteras siempre visibles (mapa y globo) — verificado con capturas
+- [x] Países bloqueados en gris (LOCKED) en mapa y globo
 - [ ] Árbol: familias lógicas, pestaña especial fusionada, colores comprado/costeable/bloqueado
-- [ ] Burbujas: círculo mayor con contraste por capa; visibles en todas las capas; buscador en globo
+- [x] Burbujas: anillo mayor con contraste por capa (blanco/magenta/amarillo) y buscador en el borde del globo
 ## Audio
 - [ ] Música con tensión progresiva; SFX distintos (spawn / recogida / pasivo)

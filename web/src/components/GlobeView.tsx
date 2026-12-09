@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { geoDistance, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
+import { geoDistance, geoInterpolate, geoOrthographic, geoPath, geoRotation } from 'd3-geo';
 import { BASE_COLOR, CENTER_LL, MARKER_IDX } from '../game/geo';
-import { NO_DATA, countryColor, css, mix } from '../game/colors';
-import { DOTS_LL, GLOBE_FEATS, buildDotsStep, featureAt } from '../game/globe';
+import { LOCKED, NO_DATA, countryColor, css, mix } from '../game/colors';
+import { GLOBE_FEATS, buildDotsStep, featureAt } from '../game/globe';
 import { AIR_HUBS, PORT_HUBS, TRAFFIC } from '../game/traffic';
 import { WORLD as W } from '../game/world';
 import { useStore } from '../store';
@@ -32,6 +32,8 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
     const drag = { on: false, x: 0, y: 0, moved: 0, id: -1 };
     const pops: { x: number; y: number; v: number; t: number }[] = [];
     let bubbleHits: { id: number; x: number; y: number }[] = [];
+    let rimHits: { x: number; y: number; lng: number; lat: number }[] = [];
+    const RING: Record<string, string> = { infection: '#ffffff', wealth: '#ff3df2', response: '#ffee33' };
     let raf = 0, last = performance.now();
     let popTick = -1;
 
@@ -103,13 +105,13 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       sea.addColorStop(0, '#2a9ad8'); sea.addColorStop(0.6, '#0f5c9c'); sea.addColorStop(1, '#06305f');
       ctx.fillStyle = sea; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
       // paises
-      ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 0.7; ctx.strokeStyle = 'rgba(255,255,255,0.6)';
       const hov = st.hover, sel = st.selected;
       const colorOf = (idx: number) => {
         let col = idx < 0 ? NO_DATA : BASE_COLOR[idx];
         if (L.mode === 'pick' && idx >= 0) {
           const ok = !L.allowed || L.allowed.includes(W.countries[idx].id);
-          col = ok ? mix(col, [255, 255, 255], hov === idx ? 0.35 : 0) : mix(col, [40, 50, 60], 0.55);
+          col = ok ? mix(col, [255, 255, 255], hov === idx ? 0.35 : 0) : LOCKED;
         } else if (playing && st.game) col = countryColor(idx, st.game, st.layer);
         return css(col);
       };
@@ -138,27 +140,6 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
         if (!g) continue;
         ctx.lineWidth = idx === sel ? 2.2 : 1.6; ctx.strokeStyle = '#fff';
         ctx.beginPath(); path(g.f); ctx.stroke();
-      }
-      // puntos de infectados (rojo) y muertos (negro)
-      if (playing && st.game) {
-        const ds = Math.max(1.6, Math.min(3.4, R / 140));
-        for (let i = 0; i < W.n; i++) {
-          const c = st.game.countries[i], inf = c.i + c.d;
-          if (inf < 1) continue;
-          const pts = DOTS_LL[i], total = pts.length / 2;
-          if (!total) continue;
-          const f = inf / W.countries[i].pop;
-          const nVis = Math.min(total, Math.max(1, Math.ceil(total * Math.min(1, Math.pow(f, 0.4) * 1.1))));
-          const nBlack = Math.min(nVis, Math.round(nVis * (c.d / inf)));
-          for (let k = 0; k < nVis; k++) {
-            const lng = pts[k * 2], lat = pts[k * 2 + 1];
-            if (!visible(lng, lat, 0.02)) continue;
-            const p = proj([lng, lat]);
-            if (!p) continue;
-            ctx.fillStyle = k < nBlack ? '#12040a' : ((k + (now / 300 | 0)) % 9 === 0 ? '#ff8a8a' : '#ff1f3d');
-            ctx.fillRect(p[0] - ds / 2, p[1] - ds / 2, ds, ds);
-          }
-        }
       }
       // aeropuertos y puertos
       const hs = Math.max(3.4, Math.min(6, R / 115));
@@ -227,15 +208,44 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
           if (!visible(lng, lat, 0.06)) continue;
           const p = proj([lng, lat]);
           if (!p) continue;
-          const x = p[0] + b.ox, y = p[1] + b.oy, r = 11 + Math.sin(now / 200 + b.id) * 1.4;
+          const x = p[0] + b.ox, y = p[1] + b.oy, r = 13.5 + Math.sin(now / 200 + b.id) * 1.4;
           const gr = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r);
           if (b.kind === 'cure') { gr.addColorStop(0, '#d8f2ff'); gr.addColorStop(0.45, '#3aa9ff'); gr.addColorStop(1, '#0a4fa8'); ctx.shadowColor = 'rgba(60,170,255,0.95)'; }
           else { gr.addColorStop(0, '#ffd3e6'); gr.addColorStop(0.45, '#ff4f93'); gr.addColorStop(1, '#b3004b'); ctx.shadowColor = 'rgba(255,60,140,0.95)'; }
           ctx.shadowBlur = 10;
           ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0; ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke();
-          ctx.fillStyle = '#fff'; ctx.font = '900 10px Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.kind === 'cure' ? '✚' : '+' + b.value, x, y + 3.5);
+          ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.stroke();
+          ctx.lineWidth = 2.4; ctx.strokeStyle = RING[st.layer] ?? '#fff'; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '900 11px Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.kind === 'cure' ? '✚' : '+' + b.value, x, y + 3.5);
           bubbleHits.push({ id: b.id, x, y });
+        }
+      }
+      // buscador: bolitas en el borde del globo hacia las burbujas ocultas (otro hemisferio o fuera de vista)
+      rimHits = [];
+      if (playing && st.game && !st.upgradesOpen && !st.newsOpen) {
+        const rot = geoRotation([-cen[0], -cen[1]]);
+        const R0 = radius(), cx0 = w / 2, cy0 = h / 2;
+        const seen: number[] = [];
+        const hidden = st.game.bubbles.filter((b) => !visible(CENTER_LL[b.c][0], CENTER_LL[b.c][1], 0.06));
+        for (const b of hidden) {
+          const [lng, lat] = CENTER_LL[b.c];
+          const [l2, p2] = rot([lng, lat]);
+          const lr = l2 * Math.PI / 180, pr = p2 * Math.PI / 180;
+          let dx = Math.cos(pr) * Math.sin(lr), dy = -Math.sin(pr);
+          const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+          const ang = Math.atan2(dy, dx);
+          if (seen.some((a) => Math.abs(a - ang) < 0.16)) continue; // agrupa las que apuntan casi a la misma direccion
+          seen.push(ang);
+          const n = hidden.filter((q) => { const [a, bb2] = rot([CENTER_LL[q.c][0], CENTER_LL[q.c][1]]); const ex = Math.cos(bb2 * Math.PI / 180) * Math.sin(a * Math.PI / 180), ey = -Math.sin(bb2 * Math.PI / 180); return Math.abs(Math.atan2(ey, ex) - ang) < 0.16; }).length;
+          const x = cx0 + dx * (R0 + 20), y = cy0 + dy * (R0 + 20);
+          if (x < 14 || y < 14 || x > w - 14 || y > h - 14) { /* queda fuera de pantalla: se ancla al borde del lienzo */ }
+          const xx = Math.max(16, Math.min(w - 16, x)), yy = Math.max(16, Math.min(h - 16, y));
+          ctx.beginPath(); ctx.arc(xx, yy, 12, 0, Math.PI * 2); ctx.fillStyle = b.kind === 'cure' ? '#3aa9ff' : '#ff4f93'; ctx.fill();
+          ctx.lineWidth = 2.4; ctx.strokeStyle = RING[st.layer] ?? '#fff'; ctx.stroke();
+          ctx.save(); ctx.translate(xx, yy); ctx.rotate(ang); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(9, -5); ctx.lineTo(9, 5); ctx.closePath(); ctx.fill(); ctx.restore();
+          ctx.fillStyle = '#fff'; ctx.font = '900 10px Roboto, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(n > 1 ? String(n) : '+' + b.value, xx, yy + 3.5);
+          rimHits.push({ x: xx, y: yy, lng, lat });
         }
       }
       for (let i = pops.length - 1; i >= 0; i--) {
@@ -295,7 +305,9 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       const [x, y] = local(e);
       const L = live.current;
       const st = useStore.getState();
-      const hit = bubbleHits.find((b) => Math.hypot(b.x - x, b.y - y) < 14);
+      const rim = rimHits.find((b) => Math.hypot(b.x - x, b.y - y) < 16);
+      if (rim && L.mode === 'play') { lookAt(rim.lng, rim.lat); return; }
+      const hit = bubbleHits.find((b) => Math.hypot(b.x - x, b.y - y) < 17);
       if (hit && L.mode === 'play') {
         const bb = st.game?.bubbles.find((b) => b.id === hit.id);
         if (bb) pops.push({ x: hit.x, y: hit.y, v: bb.kind === 'cure' ? -1 : bb.value, t: 0 });

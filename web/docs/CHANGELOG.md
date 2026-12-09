@@ -2,3 +2,4 @@
 ## 2026-12-09
 - Plan aprobado (ver ~/.claude/plans). Añadidos `game/balance.ts` (techo C_MAX=70, R_MAX=0.9, I(x) gaussiana mu=.5 sigma=.17, stepCost r=1.28) y cambios en `engine.ts`: ingreso pasivo acotado × intensidad, burbujas × intensidad (×0.2 si saldo ≥ techo), `costOf` escalonado por familia.
 - Pendiente: arreglar 2 tests que ponían puntos ≥ techo; calibrar duración 17–20 min a 1×.
+- Visual: eliminados blobs/puntos; relleno por país (granate apagado, nunca negro) + fronteras; globo igual; bloqueados en gris; anillo de burbuja por capa; marcadores de borde en el globo con clic para girar.
