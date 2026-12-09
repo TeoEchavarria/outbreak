@@ -92,6 +92,8 @@ interface Store {
   quitToMenu: () => void;
   hasSave: () => boolean;
   resetScores: () => void;
+  feedbackOpen: boolean;
+  setFeedback: (o: boolean) => void;
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -219,6 +221,8 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   hasSave: () => loadSave() !== null,
+  feedbackOpen: false,
+  setFeedback: (o) => set({ feedbackOpen: o }),
   resetScores: () => {
     write(PROG_KEY, { stars: {}, best: {} }); write(BEST_KEY, []);
     try { localStorage.removeItem('outbreak:playerId'); } catch { /* nada */ }

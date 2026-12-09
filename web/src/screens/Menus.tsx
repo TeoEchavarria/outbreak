@@ -11,6 +11,7 @@ import ConfirmStart from '../components/ConfirmStart';
 import { TraitChips } from '../components/TraitChips';
 import Legend from '../components/Legend';
 import { useEffect, useState } from 'react';
+import { FeedbackButton, GithubLink } from '../components/Feedback';
 import { p0Of } from '../game/modes';
 import { SPECIAL_UPGRADES } from '../game/special_upgrades';
 
@@ -27,6 +28,8 @@ export function MainMenu() {
         <button className="iconbtn" onClick={() => setLang(lang === 'es' ? 'en' : 'es')} title={tr('lang')}>🌐</button>
         <button className="iconbtn" onClick={() => useStore.getState().toggleAudio()} title="Sonido">{audioOn ? '🔊' : '🔇'}</button>
         <button className="iconbtn" onClick={() => go('about')} title={tr('menu.about')}>i</button>
+        <GithubLink />
+        <FeedbackButton />
       </div>
       <Screen>
         <h1 className="title" style={{ marginTop: '4vh', fontSize: 'min(9vh, 14vw)', letterSpacing: 2 }}>OUTBREAK<span style={{ opacity: 0.7 }}>;;</span></h1>
@@ -373,6 +376,7 @@ export function AboutScreen() {
           <p>{tr('about.text')}</p>
           <p className="small" style={{ marginTop: 10 }}>{DATA_SOURCE}</p>
           <p className="small" style={{ marginTop: 10 }}>{tr('disclaimer')}</p>
+          <div style={{ display: 'flex', gap: 10, marginTop: 12, justifyContent: 'center' }}><GithubLink className="silver small" label /><FeedbackButton className="silver small" label /></div>
         </div>
       </Screen>
     </Backdrop>

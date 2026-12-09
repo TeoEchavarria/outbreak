@@ -13,6 +13,7 @@ import Legend from './Legend';
 import AbilityBar from './AbilityBar';
 import DnaCounter from './DnaCounter';
 import WorldIntel from './WorldIntel';
+import { FeedbackButton, GithubLink } from './Feedback';
 import PulseBar from './PulseBar';
 import { useDnaSounds } from './useDnaSounds';
 import * as audio from '../game/audio';
@@ -218,6 +219,7 @@ export default function GameScreen() {
                 <button className="silver" onClick={() => setMenu(false)}>{tr('hud.play')}</button>
                 <button className="silver" onClick={() => setLang(lang === 'es' ? 'en' : 'es')}>🌐 {tr('lang')}</button>
                 <button className="silver" onClick={() => useStore.getState().toggleAudio()}>{audioOn ? '🔊 ' + tr('audio.on') : '🔇 ' + tr('audio.off')}</button>
+                <div style={{ display: 'flex', gap: 8 }}><GithubLink className="silver small" label /><FeedbackButton className="silver small" label /></div>
                 <button className="silver" onClick={() => { resume.current = 0; setMenu(false); quit(); }}>{tr('menu.back')}</button>
               </div>
             </Fit>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { issueNonce, makeLimiter, MIN_REAL_SECONDS, validateRun } from '../server/validate.mjs';
+import { issueNonce, makeLimiter, MIN_REAL_SECONDS, validateFeedback, validateRun } from '../server/validate.mjs';
 import vercelRaw from '../vercel.json?raw';
 import robotsRaw from '../public/robots.txt?raw';
 
@@ -33,5 +33,21 @@ describe('anti-bots del ranking', () => {
     expect(v.framework).toBe('vite');
     expect(JSON.stringify(v.headers)).toContain('Content-Security-Policy');
     expect(robotsRaw).toContain('GPTBot');
+  });
+});
+
+describe('anti-bots del feedback', () => {
+  const fb = (over: Record<string, unknown> = {}) => ({ ...issueNonce(secret, Date.now() - 10_000), rating: 4, category: 'idea', text: 'Me gustaria mas variedad de eventos.', h: 3, website: '', ...over });
+  it('acepta un comentario humano valido', () => expect(validateFeedback(fb(), { secret })).toBeNull());
+  it('rechaza honeypot relleno, envio instantaneo, texto/categoria/rating invalidos y spam de enlaces', () => {
+    expect(validateFeedback(fb({ website: 'http://spam' }), { secret })).toBe('honeypot');
+    expect(validateFeedback({ ...fb(), ...issueNonce(secret, Date.now() - 500) }, { secret })).toBe('demasiado-rapido');
+    expect(validateFeedback(fb({ text: 'x'.repeat(501) }), { secret })).toBe('texto');
+    expect(validateFeedback(fb({ text: 'ab' }), { secret })).toBe('texto');
+    expect(validateFeedback(fb({ category: 'hack' }), { secret })).toBe('categoria');
+    expect(validateFeedback(fb({ rating: 9 }), { secret })).toBe('rating');
+    expect(validateFeedback(fb({ text: 'a http://a.com b http://b.com c http://c.com' }), { secret })).toBe('spam-enlaces');
+    expect(validateFeedback(fb({ sig: 'z'.repeat(64) }), { secret })).toBe('firma');
+    expect(validateFeedback(fb({ h: 0 }), { secret })).toBe('sin-humano');
   });
 });

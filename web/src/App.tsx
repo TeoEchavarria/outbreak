@@ -3,8 +3,9 @@ import { AboutScreen, DifficultyScreen, HowTo, LevelsScreen, MainMenu, NameScree
 import { useEffect } from 'react';
 import * as audio from './game/audio';
 import { useStore } from './store';
+import Feedback from './components/Feedback';
 
-export default function App() {
+function Screens() {
   useEffect(() => {
     const go = () => audio.unlock();
     window.addEventListener('pointerdown', go, { once: true });
@@ -26,4 +27,8 @@ export default function App() {
     case 'about': return <AboutScreen />;
     case 'game': return game ? <GameScreen /> : <MainMenu />;
   }
+}
+
+export default function App() {
+  return <><Screens /><Feedback /></>;
 }

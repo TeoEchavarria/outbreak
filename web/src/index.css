@@ -413,3 +413,14 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 760px) { .ctry { left: 12px; top: auto; bottom: 128px; } .leftdock { width: 150px; } }
 
 .card3 .kit { font-size: 11px; opacity: 0.9; margin-top: 4px; line-height: 1.25; }
+
+.corner .iconbtn, a.iconbtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: #333; }
+a.silver.small { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.fb-modal { z-index: 60; } .sheet.fb { width: min(440px, 92vw); display: flex; flex-direction: column; gap: 10px; }
+.fb h2 { margin: 0; } .fb-faces, .fb-cats { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.fb-faces button { font-size: 26px; padding: 2px 8px; border-radius: 8px; border: 2px solid transparent; background: rgba(0,0,0,0.08); }
+.fb-faces button.on, .fb-cats button.on { border-color: #c40d38; background: rgba(196, 13, 56, 0.18); }
+.fb-cats button { padding: 3px 10px; border-radius: 12px; border: 2px solid transparent; background: rgba(0,0,0,0.08); font-weight: 700; }
+.fb textarea { width: 100%; resize: none; border-radius: 6px; padding: 8px; font: inherit; }
+.fb-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.fb-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .fb-done { text-align: center; font-weight: 800; color: #1f9d57; } .fb-err { color: #c40d38; text-align: center; margin: 0; }

@@ -36,3 +36,24 @@ export function validateRun(r, { secret, now = Date.now(), used = new Set() }) {
   used.add(r.n);
   return null;
 }
+
+export const FEEDBACK_CATEGORIES = ['bug', 'idea', 'balance', 'otro'];
+export const MIN_FEEDBACK_SECONDS = 3; // un humano tarda mas de 3 s en escribir; un bot que envia al instante se rechaza
+/** Valida un comentario rapido: honeypot vacio, nonce firmado y con edad minima, longitudes y categoria. */
+export function validateFeedback(f, { secret, now = Date.now() }) {
+  if (!f || typeof f !== 'object') return 'cuerpo';
+  if (f.website) return 'honeypot'; // campo trampa oculto: solo lo rellenan los bots
+  if (typeof f.n !== 'string' || typeof f.sig !== 'string' || typeof f.ts !== 'number') return 'nonce';
+  const expect = Buffer.from(sign(secret, f.n, f.ts)), got = Buffer.from(f.sig);
+  if (expect.length !== got.length || !timingSafeEqual(expect, got)) return 'firma';
+  if (now - f.ts < MIN_FEEDBACK_SECONDS * 1000) return 'demasiado-rapido';
+  if (now - f.ts > 6 * 3600 * 1000) return 'caducado';
+  if (!Number.isInteger(f.rating) || f.rating < 1 || f.rating > 5) return 'rating';
+  if (!FEEDBACK_CATEGORIES.includes(f.category)) return 'categoria';
+  if (typeof f.text !== 'string') return 'texto';
+  const t = f.text.trim();
+  if (t.length < 3 || t.length > 500) return 'texto';
+  if (/https?:\/\//i.test(t) && (t.match(/https?:\/\//gi) ?? []).length > 2) return 'spam-enlaces';
+  if (!(Number(f.h) >= 1)) return 'sin-humano';
+  return null;
+}

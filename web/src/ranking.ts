@@ -16,6 +16,17 @@ if (typeof window !== 'undefined') {
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, (e) => { if (e.isTrusted) humanEvents++; }, { capture: true, passive: true });
 }
 let nonce: { n: string; ts: number; sig: string } | null = null;
+export const hasServer = () => !!URL_BASE;
+export async function fetchNonce(): Promise<{ n: string; ts: number; sig: string } | null> {
+  if (!URL_BASE) return null;
+  try { const r = await fetch(URL_BASE + '/nonce'); return r.ok ? ((await r.json()) as { n: string; ts: number; sig: string }) : null; } catch { return null; }
+}
+export interface FeedbackIn { rating: number; category: string; text: string; lang: string; screen: string; website?: string }
+/** Envia un comentario rapido al servidor (con nonce y evidencia humana). Devuelve false si no se pudo (se ofrece GitHub). */
+export async function submitFeedback(f: FeedbackIn, nonceIn: { n: string; ts: number; sig: string } | null): Promise<boolean> {
+  if (!URL_BASE || !nonceIn) return false;
+  try { const r = await fetch(URL_BASE + '/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...f, ...nonceIn, h: humanEvents }) }); return r.ok; } catch { return false; }
+}
 /** Pide un nonce firmado al iniciar la partida (el servidor exige un tiempo minimo desde su emision). */
 export async function beginRun() {
   if (!URL_BASE) return;

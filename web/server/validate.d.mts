@@ -6,3 +6,6 @@ export const RATE: { windowMs: number; max: number };
 export function issueNonce(secret: string, now?: number): { n: string; ts: number; sig: string };
 export function makeLimiter(rate?: { windowMs: number; max: number }): (key: string, now?: number) => boolean;
 export function validateRun(r: unknown, ctx: { secret: string; now?: number; used?: Set<string> }): string | null;
+export const FEEDBACK_CATEGORIES: string[];
+export const MIN_FEEDBACK_SECONDS: number;
+export function validateFeedback(f: unknown, ctx: { secret: string; now?: number }): string | null;

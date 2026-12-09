@@ -17,7 +17,7 @@ export async function players() {
     col.createIndex({ worlds_cleared: -1, score_total: -1, updated_at: 1 }),
     db.collection('used_nonces').createIndex({ at: 1 }, { expireAfterSeconds: 24 * 3600 }),
   ]);
-  return { col, nonces: db.collection('used_nonces') };
+  return { col, nonces: db.collection('used_nonces'), db };
 }
 export const secret = () => { const s = process.env.RANKING_SECRET; if (!s) throw new Error('Falta RANKING_SECRET'); return s; };
 export const clientIp = (req) => String(req.headers['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '').split(',')[0].trim();
