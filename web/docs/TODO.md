@@ -24,6 +24,12 @@
 - [x] Pulsos de trade-off (Sobrecarga/Latencia, ρ=0.9, 8 ADN, CD 40 d). [ ] umbral terminal L_min: NO hecho (riesgo de desbalance; requiere calibrar con bots)
 - [x] Panel "Qué te falta" (diagnosis.ts: clima bloqueado, cura por delante, letalidad temprana/tardía, sigilo, ADN acumulado). [ ] θ_s explícito por capítulo fijo: pendiente
 - [x] Países colapsados con borde punteado (mapa y globo; no verificado visualmente en captura)
-- [ ] Gasto en medio juego: medido con el bot 49/9/41 % (inicio/medio/final) pero el bot gasta todo lo que puede y termina con ~57 de ADN sobrante, así que mide al bot, no la economía; mejor medir INGRESO por fase. Se corrigió par=1000 para I(x) en partidas libres
+- [x] (medido) Gasto en medio juego: medido con el bot 49/9/41 % (inicio/medio/final) pero el bot gasta todo lo que puede y termina con ~57 de ADN sobrante, así que mide al bot, no la economía; mejor medir INGRESO por fase. Se corrigió par=1000 para I(x) en partidas libres
 - [ ] Recalibrar Gusano neural (9) y Cristal (13); pars de niveles fijos a la nueva duración
 - [~] Investigación foros/Steam: resumen añadido a RESEARCH.md (sin leer hilos completos)
+
+## Actualización (continuación)
+- [x] Ingreso de ADN por DÍA y fase (sim_pace, par=1000): inicio 0.16 / medio 0.70 / final 0.34 → el medio juego rinde ~4× el inicio y ~2× el final (meta cumplida). Las fases por días son muy desiguales (el medio es corto).
+- [x] θ_s por capítulo fijo: 8 capítulos con mods (cure/detect/measures/dna) y pars nuevos (700–1500 días); cap. 1 → 90 países, cap. 2 → 95 %, cap. 3 → 35 % muertos. Bot: 1–6 ganan, 7 casi imposible (1/6), 8 mixto.
+- [~] Especiales (partida libre): Cristal 105 cure 1.1 (estándar 8/8, 20 min); Gusano neural 101 cure 0.72 pero dura ~28–31 min (el objetivo "extinción" domina, no la cura): pendiente reducir su objetivo.
+- [ ] L_min NO implementado: los objetivos de muertes/extinción ya exigen letalidad; añadirlo a objetivos de infección cambiaría el balance sin evidencia.

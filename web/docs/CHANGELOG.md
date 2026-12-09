@@ -9,3 +9,4 @@
 - Campaña infinita (progressive.ts, levelById, mods.dna), pestaña ∞, ranking.ts + server/ranking.mjs, tests progressive.test.ts, scripts/sim_infinite.ts; auditoría no-scroll OK (16 pantallas × 3 tamaños).
 - Campaña única: tarjeta grande + tira de capítulos; especiales fuera de campaña (ids 101–105); infinita desde cap. 9; puntajes reiniciados (claves v2) y nuevo score.ts competitivo + botón reiniciar; tests score.test.ts.
 - Pulsos (PulseBar), colapsados punteados, panel 'Qué te falta', par de intensidad = max(1000, par) y medición de gasto por fase en sim_pace; investigación foros añadida.
+- Calibración: ingreso ADN/día por fase, θ_s y pars de capítulos 1–8, cure de 101 y 105.
