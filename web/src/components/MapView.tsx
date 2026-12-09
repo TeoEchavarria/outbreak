@@ -136,6 +136,7 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
                 fill={fill(i)} className={`cty mk ${hover === i ? 'hov' : ''}`} />
             ))}
           </g>
+          {playing && game && SHAPES.map((sh) => (sh.idx >= 0 && game.countries[sh.idx].s + game.countries[sh.idx].i < 1 ? <path key={'x' + sh.key} d={sh.d} className="collapsed" /> : null))}
           {playing && game && SHAPES.map((sh) => (sh.idx >= 0 && game.countries[sh.idx].detected ? <path key={'d' + sh.key} d={sh.d} className="detected" /> : null))}
           {(hover !== null || selected !== null) && SHAPES.filter((sh) => sh.idx >= 0 && (sh.idx === hover || sh.idx === selected)).map((sh) => (
             <path key={'h' + sh.key} d={sh.d} className={sh.idx === selected ? 'selected' : 'hovered'} />

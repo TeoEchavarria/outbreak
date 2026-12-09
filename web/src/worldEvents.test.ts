@@ -32,3 +32,18 @@ describe('eventos y tarjetas del mundo', () => {
     expect(seen).toBeLessThanOrEqual(3);
   });
 });
+
+import { castPulse } from './game/engine';
+describe('pulsos de trade-off', () => {
+  it('el pulso decae un 10 % por dia, cuesta ADN y tiene enfriamiento', () => {
+    const g = newGame(W, { name: 'x', startId: 'USA', difficulty: 'normal', autoCollect: false, seed: 2, startDate: 0 });
+    g.points = 30;
+    expect(castPulse(g, 'surge')).toBe('');
+    expect(g.points).toBe(22);
+    expect(castPulse(g, 'latent')).toBe('cooldown');
+    step(g, W);
+    expect(g.pulse!.u).toBeCloseTo(0.9, 5);
+    for (let k = 0; k < 40; k++) step(g, W);
+    expect(g.pulse).toBeUndefined();
+  });
+});

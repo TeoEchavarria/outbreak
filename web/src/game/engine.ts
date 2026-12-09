@@ -369,6 +369,14 @@ export function step(g: GameState, W: World): void {
   const v = { ...g.stats };
   const mods = countryMods(g, W);
   const rm = regionMods(g.evs, g.tick);
+  // pulso de trade-off: u(t+1) = rho*u(t); sobrecarga = +contagio/-sigilo, latencia = -letalidad/-deteccion
+  let lethMul = 1;
+  if (g.pulse) {
+    g.pulse.u *= PULSE_RHO;
+    if (g.pulse.u < 0.03) g.pulse = undefined;
+    else if (g.pulse.kind === 'surge') { rm.global.spread *= 1 + 0.6 * g.pulse.u; rm.global.detect *= 1 + 0.9 * g.pulse.u; }
+    else { lethMul = 1 - 0.7 * g.pulse.u; rm.global.detect *= 1 - 0.5 * g.pulse.u; }
+  }
   if (sp.airBoost) v.air += sp.airBoost;
   if (sp.lethalRamp) v.lethality += Math.min(0.02, g.tick * sp.lethalRamp);
   if (sp.lateKill && g.totals.i + g.totals.d < sp.lateKill * W.totalPop) v.lethality = 0;
@@ -401,7 +409,7 @@ export function step(g: GameState, W: World): void {
     const beta = BETA_SCALE * evSp * loc * (infA + chan) * snow * W.densF[a] * (1 - climate) * (1 - 0.7 * c.measures * (1 - Math.min(0.8, v.evade)));
     const newI = c.s * (1 - Math.exp(-beta * f));
     c.s -= newI; c.i += newI; dayInf += newI;
-    const lethA = v.lethality > 0 ? Math.max(0, v.lethality + mods.totL * (mods.lm[a] - 1)) : 0;
+    const lethA = v.lethality > 0 ? Math.max(0, v.lethality + mods.totL * (mods.lm[a] - 1)) * lethMul : 0;
     if (lethA > 0) {
       const collapse = 1 + 0.8 * Math.min(1, Math.max(0, (f - 0.15) / 0.5));
       const killed = c.i * (1 - Math.exp(-LETH_SCALE * lethA * (sp.ignoreHealth ? 1 : W.hcLeth[a]) * collapse));
@@ -541,7 +549,7 @@ export function step(g: GameState, W: World): void {
 
   // --- ADN pasivo: el patogeno tambien genera puntos con el tiempo ---
   const act = Math.log10(1 + dayInf + 10 * dayDead) * 0.005 * (1 + v.severity / 10 + v.lethality * 15); // infectar y matar tambien da ADN
-  const par = g.level ? (levelById(g.level)?.par ?? 400) : 400;
+  const par = Math.max(1000, g.level ? (levelById(g.level)?.par ?? 1000) : 1000); // duracion esperada: el pico de intensidad cae en el medio real de la partida
   const xp = progressX(g.tick, par, (t.i + t.d) / W.totalPop, g.cure.progress);
   const inten = intensity(xp);
   // --- eventos del mundo: mas frecuentes en el medio juego; potencian o penalizan cualidades que tienes ---
@@ -706,4 +714,18 @@ export function chooseCard(g: GameState, idx: number): boolean {
   log(g, 'wcard', { e: card.id });
   g.card = undefined;
   return true;
+}
+
+export const PULSE_RHO = 0.9;
+export const PULSE_COST = 8;
+export const PULSE_CD = 40;
+/** Pulso temporal: Sobrecarga (+contagio, -sigilo) o Latencia (-letalidad, -deteccion); decae un 10 % por dia. */
+export function castPulse(g: GameState, kind: 'surge' | 'latent'): string {
+  if (g.status !== 'playing') return 'over';
+  if (g.tick < (g.abil?.pulse ?? 0)) return 'cooldown';
+  if (g.points < PULSE_COST) return 'noDna';
+  g.points -= PULSE_COST;
+  (g.abil ??= {}).pulse = g.tick + PULSE_CD;
+  g.pulse = { kind, u: 1 };
+  return '';
 }

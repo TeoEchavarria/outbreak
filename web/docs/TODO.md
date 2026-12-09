@@ -21,9 +21,9 @@
 - [x] Música con tensión progresiva (setTension: acordes tensos, latido, tempo) y SFX distintos (spawn / recogida / pasivo)
 
 ## Pendiente (no hecho aún)
-- [ ] Pulsos de trade-off (Sobrecarga/Latencia) y umbral terminal L_min (victoria no trivial)
-- [ ] θ_s explícito por nivel fijo + panel "qué me falta" (4 barras)
-- [ ] Marcado visual de países colapsados en el mapa (borde punteado)
-- [ ] Verificar ≥45 % del gasto de ADN en el medio juego; ADN sobrante (~30) sugiere afinar Cmax/costes
+- [x] Pulsos de trade-off (Sobrecarga/Latencia, ρ=0.9, 8 ADN, CD 40 d). [ ] umbral terminal L_min: NO hecho (riesgo de desbalance; requiere calibrar con bots)
+- [x] Panel "Qué te falta" (diagnosis.ts: clima bloqueado, cura por delante, letalidad temprana/tardía, sigilo, ADN acumulado). [ ] θ_s explícito por capítulo fijo: pendiente
+- [x] Países colapsados con borde punteado (mapa y globo; no verificado visualmente en captura)
+- [ ] Gasto en medio juego: medido con el bot 49/9/41 % (inicio/medio/final) pero el bot gasta todo lo que puede y termina con ~57 de ADN sobrante, así que mide al bot, no la economía; mejor medir INGRESO por fase. Se corrigió par=1000 para I(x) en partidas libres
 - [ ] Recalibrar Gusano neural (9) y Cristal (13); pars de niveles fijos a la nueva duración
-- [ ] Investigación en foros/Steam (RESEARCH.md solo tiene wiki + diseño de economías)
+- [~] Investigación foros/Steam: resumen añadido a RESEARCH.md (sin leer hilos completos)

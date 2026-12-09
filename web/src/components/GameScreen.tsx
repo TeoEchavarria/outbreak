@@ -13,6 +13,7 @@ import Legend from './Legend';
 import AbilityBar from './AbilityBar';
 import DnaCounter from './DnaCounter';
 import WorldIntel from './WorldIntel';
+import PulseBar from './PulseBar';
 import { useDnaSounds } from './useDnaSounds';
 import * as audio from '../game/audio';
 import { CARD_DECK, WORLD_EVENTS, isGood, type Mods } from '../game/worldEvents';
@@ -159,6 +160,7 @@ export default function GameScreen() {
         <Legend />
         <AbilityBar />
         {!anyOpen && <WorldIntel g={g} />}
+        {!anyOpen && <PulseBar g={g} />}
         {g.card && (
           <div className="cardmodal" onClick={(e) => e.stopPropagation()}>
             <h2>{CARD_DECK[g.card.deck].headline[lang]}</h2>

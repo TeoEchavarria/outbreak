@@ -1,0 +1,21 @@
+import { PULSE_COST } from '../game/engine';
+import type { GameState } from '../game/types';
+import { useStore } from '../store';
+import { useTr } from '../useTr';
+
+/** Dos pulsos temporales con decaimiento: sacrificas un eje para impulsar otro durante unos dias. */
+export default function PulseBar({ g }: { g: GameState }) {
+  const { lang } = useTr();
+  const pulse = useStore((s) => s.pulse);
+  const es = lang === 'es';
+  const cd = Math.max(0, (g.abil?.pulse ?? 0) - g.tick);
+  const dis = cd > 0 || g.points < PULSE_COST;
+  const act = g.pulse ? Math.round(g.pulse.u * 100) : 0;
+  return (
+    <div className="pulsebar" onClick={(e) => e.stopPropagation()}>
+      <button disabled={dis} onClick={() => pulse('surge')} title={es ? 'Sobrecarga: más contagio, pero más detección, unos días' : 'Surge: more spread but more detection, for a few days'}>⚡ {es ? 'Sobrecarga' : 'Surge'} <small>{PULSE_COST}🧬</small></button>
+      <button disabled={dis} onClick={() => pulse('latent')} title={es ? 'Latencia: menos letalidad y menos detección, unos días' : 'Latency: less lethality and detection, for a few days'}>🌙 {es ? 'Latencia' : 'Latency'} <small>{PULSE_COST}🧬</small></button>
+      {(cd > 0 || act > 0) && <div className="pb-info">{act > 0 ? `${g.pulse!.kind === 'surge' ? '⚡' : '🌙'} ${act}%` : ''} {cd > 0 ? `⏳ ${cd}d` : ''}</div>}
+    </div>
+  );
+}

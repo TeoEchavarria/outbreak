@@ -8,3 +8,4 @@
 - Mundo: worldEvents.ts (9 eventos con fit +/-/0 según cualidades, mazo de 3 eventos × 3 tarjetas con validateCard), integración en engine (spread/air/sea/clean/cure/detect/measures), modal de tarjetas con pausa, banners de cura, WorldIntel + intel.ts. Tests: worldEvents.test.ts. sim_pace normal ≈17.6 min.
 - Campaña infinita (progressive.ts, levelById, mods.dna), pestaña ∞, ranking.ts + server/ranking.mjs, tests progressive.test.ts, scripts/sim_infinite.ts; auditoría no-scroll OK (16 pantallas × 3 tamaños).
 - Campaña única: tarjeta grande + tira de capítulos; especiales fuera de campaña (ids 101–105); infinita desde cap. 9; puntajes reiniciados (claves v2) y nuevo score.ts competitivo + botón reiniciar; tests score.test.ts.
+- Pulsos (PulseBar), colapsados punteados, panel 'Qué te falta', par de intensidad = max(1000, par) y medición de gasto por fase en sim_pace; investigación foros añadida.

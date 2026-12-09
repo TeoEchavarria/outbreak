@@ -1,3 +1,4 @@
+import { diagnose } from '../game/diagnosis';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Fit from './Fit';
 import { DEVOLVE_REFUND, canBuy, canDevolve, costOf, excludedBy, missingRequirements, visibility } from '../game/engine';
@@ -315,6 +316,10 @@ export function Evolution({ g }: { g: GameState }) {
               <>
                 <h3>{tr('up.' + tab)}</h3>
                 <p>{tr('up.hint')}</p>
+                {(() => { const hs = diagnose(g); return (
+                  <div className="diag"><b>🧭 {lang === 'es' ? 'Qué te falta' : 'What you lack'}</b>
+                    {hs.length === 0 ? <p>{lang === 'es' ? 'Equilibrado por ahora.' : 'Balanced for now.'}</p> : hs.map((h) => <p key={h.id} className={`sev${h.sev}`}>{h[lang]}</p>)}
+                  </div>); })()}
                 <p style={{ opacity: 0.75, marginTop: 10 }}>{tr('up.genes')}: {Math.round((g.upgrades.length / UPGRADES.filter((x) => !x.only || x.only === g.pathogen).length) * 100)} %</p>
               </>
             )}

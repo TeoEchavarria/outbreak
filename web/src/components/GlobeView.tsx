@@ -118,6 +118,9 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       for (const g of GLOBE_FEATS) {
         ctx.fillStyle = colorOf(g.idx);
         ctx.beginPath(); path(g.f); ctx.fill(); ctx.stroke();
+        if (playing && st.game && g.idx >= 0 && st.layer === 'infection' && st.game.countries[g.idx].s + st.game.countries[g.idx].i < 1) {
+          ctx.save(); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke(); ctx.restore(); ctx.lineWidth = 0.7; ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        }
       }
       // islas diminutas y paises sin poligono: marcadores
       const mr = Math.max(2.4, Math.min(5, R / 120));

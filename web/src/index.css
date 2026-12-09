@@ -394,3 +394,12 @@ h1, h2, h3, p { margin: 0; }
 .chapstrip { display: flex; gap: 5px; justify-content: center; margin: 12px auto 0; flex-wrap: nowrap; }
 .chapstrip button { min-width: 44px; padding: 3px 6px; font-weight: 800; border-radius: 5px; border: 1px solid #fff8; background: rgba(8, 20, 34, 0.6); color: #fff; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .chapstrip button small { font-size: 9px; color: #ffd54a; } .chapstrip button.on { outline: 3px solid #ffe14d; } .chapstrip button.done { background: rgba(20, 100, 50, 0.7); } .chapstrip button.now { background: rgba(160, 20, 60, 0.85); }
+
+.pulsebar { position: absolute; left: 12px; top: 150px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
+.pulsebar button { min-width: 138px; text-align: left; white-space: nowrap; background: rgba(40, 8, 28, 0.88); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; font-weight: 800; font-size: 13px; padding: 3px 9px; color: #fff; }
+.pulsebar button:disabled { opacity: 0.45; } .pulsebar button small { color: #8fdcff; margin-left: 4px; }
+.pulsebar .pb-info { font-size: 12px; font-weight: 800; color: #ffe14d; text-shadow: 0 1px 3px #000; }
+
+.collapsed { fill: rgba(20, 8, 14, 0.25); stroke: #fff; stroke-width: 1.6; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+.diag { margin-top: 8px; font-size: 13px; } .diag p { margin: 4px 0; padding: 3px 6px; border-left: 3px solid #8d86a8; background: rgba(255,255,255,0.06); } .diag .sev3 { border-color: #ff6d6d; } .diag .sev2 { border-color: #ffd54a; }
