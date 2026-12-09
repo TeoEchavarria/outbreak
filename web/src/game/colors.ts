@@ -18,7 +18,7 @@ export function countryColor(idx: number, game: GameState, layer: Layer): RGB {
   if (layer === 'wealth') return WEALTH_RGB[W.traits[idx].wealth];
   const base = BASE_COLOR[idx];
   const c = game.countries[idx];
-  if (layer === 'response') return mix(mix(base, [50, 60, 70], 0.55), SHIELD, c.measures * 0.9);
+  if (layer === 'response') { const m = game.sandbox || game.tick < (game.intel ?? 0) ? c.measures : Math.round(c.measures * 2) / 2; return mix(mix(base, [50, 60, 70], 0.55), SHIELD, m * 0.9); } // sin reconocimiento solo se ven 3 niveles
   const inf = c.i + c.d;
   if (inf < 0.5) return base;
   const f = inf / W.countries[idx].pop;

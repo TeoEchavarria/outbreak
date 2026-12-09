@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { gameDate } from '../game/engine';
+import { gameDate, hasIntel } from '../game/engine';
 import { levelById, objectiveProgress, PATHOGENS, type PathogenType } from '../game/levels';
 import { fmt, fmtShort } from '../i18n';
 import { WORLD as W } from '../game/world';
@@ -190,7 +190,7 @@ export default function GameScreen() {
           <div className="stack"><i className="h" style={{ width: pHealthy + '%' }} /><i className="i" style={{ width: pInf + '%' }} /><i className="d" style={{ width: pDead + '%' }} /></div>
         </div>
         <div className="br">
-          <div className="cyanbox stat"><span>🧪 {tr('hud.cure')}</span><b>{g.cure.started ? Math.round(g.cure.progress) + '%' : '0%'}</b></div>
+          <div className="cyanbox stat"><span>🧪 {tr('hud.cure')}</span><b>{g.cure.started ? (hasIntel(g) ? Math.round(g.cure.progress) + '%' : '~' + Math.round(g.cure.progress / 10) * 10 + '%') : '0%'}</b></div>
           <div className="cure-meter" style={{ position: 'absolute', left: 10, right: 10, bottom: 70, display: 'none' }}><i style={{ width: g.cure.progress + '%' }} /></div>
           <button className="silver bigbtn blue" onClick={() => setWorld(true)}>{tr('game.world')}</button>
         </div>
@@ -249,7 +249,7 @@ function CountryCard({ idx, g }: { idx: number; g: GameState }) {
         {s.airClosed && <span className="tag bad">✈ {tr('country.closed')}</span>}
         {s.seaClosed && <span className="tag bad">⚓ {tr('country.closed')}</span>}
         {s.landClosed && <span className="tag bad">🛂 {tr('country.closed')}</span>}
-        {s.measures > 0.05 && <span className="tag warn">🛡 {Math.round(s.measures * 100)}%</span>}
+        {s.measures > 0.05 && <span className="tag warn">🛡 {hasIntel(g) ? Math.round(s.measures * 100) + '%' : s.measures > 0.6 ? '▲▲' : s.measures > 0.25 ? '▲' : '·'}</span>}
       </div>
     </div>
   );
@@ -261,9 +261,9 @@ function WorldSheet({ g, onClose, lvText, prog, info }: { g: GameState; onClose:
   const rows: [string, string][] = [
     [tr('hud.healthy'), fmt(t.s, lang)], [tr('hud.infected'), fmt(t.i, lang)], [tr('hud.dead'), fmt(t.d, lang)],
     [tr('world.countries'), `${t.infectedCountries}/${W.n}`], [tr('world.detected'), `${t.detectedCountries}/${W.n}`],
-    [tr('world.awareness'), Math.round(g.awareness * 100) + '%'],
-    [tr('hud.cure'), g.cure.started ? g.cure.progress.toFixed(1) + '%' : tr('hud.cureNo')],
-    [tr('world.rate'), g.cure.started ? g.cure.rate.toFixed(2) + '%' : '—'],
+    [tr('world.awareness'), hasIntel(g) ? Math.round(g.awareness * 100) + '%' : '~' + Math.round(g.awareness * 10) * 10 + '%'],
+    [tr('hud.cure'), g.cure.started ? (hasIntel(g) ? g.cure.progress.toFixed(1) + '%' : '~' + Math.round(g.cure.progress / 10) * 10 + '%') : tr('hud.cureNo')],
+    [tr('world.rate'), g.cure.started && hasIntel(g) ? g.cure.rate.toFixed(2) + '%/d · ' + (g.cure.rate > 0 ? '~' + Math.ceil((100 - g.cure.progress) / g.cure.rate) + 'd' : '∞') : '?'],
     [tr('world.dnaTotal'), String(g.upgrades.length)],
   ];
   return (

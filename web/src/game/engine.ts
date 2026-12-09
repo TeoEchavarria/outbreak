@@ -11,16 +11,16 @@ import { familyAff, geneFamilyW } from './traits';
 import type { World } from './world';
 
 export const DIFFICULTY: Record<Difficulty, { cure: number; detect: number; measures: number; points: number; dna: number; score: number }> = {
-  casual: { cure: 0.6, detect: 1.5, measures: 0.65, points: 0, dna: 1.3, score: 0.7 },
+  casual: { cure: 0.7, detect: 1.4, measures: 0.7, points: 0, dna: 1.3, score: 0.7 },
   normal: { cure: 1, detect: 1, measures: 1, points: 0, dna: 1, score: 1 },
-  brutal: { cure: 1.75, detect: 0.72, measures: 1.3, points: 0, dna: 0.85, score: 1.6 },
+  brutal: { cure: 1.25, detect: 0.8, measures: 1.2, points: 0, dna: 0.85, score: 1.6 },
 };
 
 const CURE_BASE_DAYS = 345;
 const LETH_SCALE = 0.55; // ritmo de las muertes
 const BETA_SCALE = 0.235; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
 const AWARE_START = 0.04; // fraccion de capacidad cientifica alertada que inicia la investigacion
-const KILL_THRESHOLD = 200000; // sobrevivientes con los que la humanidad se da por extinta
+const KILL_THRESHOLD = 2000000; // sobrevivientes con los que la humanidad se da por extinta
 
 export interface NewGameOptions {
   name: string;
@@ -732,5 +732,20 @@ export function castPulse(g: GameState, kind: 'surge' | 'latent'): string {
   g.points -= PULSE_COST;
   (g.abil ??= {}).pulse = g.tick + PULSE_CD;
   g.pulse = { kind, u: 1 };
+  return '';
+}
+
+export const INTEL_COST = 5;
+export const INTEL_DAYS = 30;
+export const INTEL_CD = 50;
+/** Con reconocimiento activo (o en el laboratorio) se ven los datos exactos de cura y medidas; sin el, solo aproximados. */
+export const hasIntel = (g: GameState) => !!g.sandbox || g.tick < (g.intel ?? 0);
+export function castIntel(g: GameState): string {
+  if (g.status !== 'playing') return 'over';
+  if (g.tick < (g.abil?.intel ?? 0)) return 'cooldown';
+  if (g.points < INTEL_COST) return 'noDna';
+  g.points -= INTEL_COST;
+  (g.abil ??= {}).intel = g.tick + INTEL_CD;
+  g.intel = g.tick + INTEL_DAYS;
   return '';
 }

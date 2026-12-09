@@ -11,3 +11,4 @@
 - Pulsos (PulseBar), colapsados punteados, panel 'Qué te falta', par de intensidad = max(1000, par) y medición de gasto por fase en sim_pace; investigación foros añadida.
 - Calibración: ingreso ADN/día por fase, θ_s y pars de capítulos 1–8, cure de 101 y 105.
 - Campaña progresiva bloqueada (visible), L_min (balance.ts terminalPressure), tests economy.test.ts ampliados.
+- sim_matrix.ts, ajustes de dificultad/tipos, mecánica de Reconocimiento (información exacta vs aproximada).

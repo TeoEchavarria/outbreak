@@ -7,10 +7,10 @@ import type { GameState } from '../src/game/types';
 import { UPGRADE_BY_ID } from '../src/game/upgrades';
 import { WORLD as W } from '../src/game/world';
 
-const TRANS = ['contact', 'air1', 'water1', 'surfaces', 'insects', 'rodents', 'blood', 'events', 'tourism', 'air2', 'water2', 'cargo', 'sewage', 'birds', 'livestock', 'pets', 'bats', 'migrants', 'transplant'];
-const ABIL = ['heat1', 'cold1', 'arid1', 'stealth1', 'heat2', 'cold2', 'drug1', 'genetic1', 'arid2', 'drug2', 'genetic2', 'stealth2', 'quarantine', 'smuggle', 'drug3', 'genetic3', 'adapt', 'antibiotic', 'mutation'];
-const KILL = ['fever', 'nausea', 'pneumonia', 'immunodef', 'hemorrhage', 'coma', 'lungfail', 'necrosis', 'organfail', 'highfever', 'inflammation', 'cardiac', 'paralysis', 'neuro', 'collapse'];
-const SPECIAL: Record<string, string[]> = {
+export const TRANS = ['contact', 'air1', 'water1', 'surfaces', 'insects', 'rodents', 'blood', 'events', 'tourism', 'air2', 'water2', 'cargo', 'sewage', 'birds', 'livestock', 'pets', 'bats', 'migrants', 'transplant'];
+export const ABIL = ['heat1', 'cold1', 'arid1', 'stealth1', 'heat2', 'cold2', 'drug1', 'genetic1', 'arid2', 'drug2', 'genetic2', 'stealth2', 'quarantine', 'smuggle', 'drug3', 'genetic3', 'adapt', 'antibiotic', 'mutation'];
+export const KILL = ['fever', 'nausea', 'pneumonia', 'immunodef', 'hemorrhage', 'coma', 'lungfail', 'necrosis', 'organfail', 'highfever', 'inflammation', 'cardiac', 'paralysis', 'neuro', 'collapse'];
+export const SPECIAL: Record<string, string[]> = {
   neural: ['trojan1', 'breach', 'roamers1', 'aggression', 'hallucinations', 'psychosis', 'control', 'trojan2', 'roamers2', 'brainhemorrhage', 'trojan3', 'transcend'],
   necro: ['horde1', 'reanim1', 'fluids', 'bite', 'horde2', 'reanim2', 'speed1', 'decay1', 'horde3', 'reanim3', 'decay2', 'speed2', 'mummify'],
   simian: ['colonies', 'travel', 'cohesion', 'education', 'logistics', 'migration', 'neurogenesis', 'seafaring', 'primal', 'pathfinders', 'warpaint', 'covert'],
@@ -19,7 +19,7 @@ const SPECIAL: Record<string, string[]> = {
 };
 
 const popOf = (i: number) => W.countries[i].pop;
-function useAbilities(g: GameState) {
+export function useAbilities(g: GameState) {
   const cs = g.countries;
   const infected = cs.map((c, i) => (c.i >= 1 ? i : -1)).filter((i) => i >= 0);
   const f0 = (g.totals.i + g.totals.d) / W.totalPop;

@@ -47,3 +47,18 @@ describe('pulsos de trade-off', () => {
     expect(g.pulse).toBeUndefined();
   });
 });
+
+import { castIntel, hasIntel, INTEL_DAYS } from './game/engine';
+describe('reconocimiento (informacion)', () => {
+  it('cuesta ADN, dura 30 dias y tiene enfriamiento', () => {
+    const g = newGame(W, { name: 'x', startId: 'USA', difficulty: 'normal', autoCollect: false, seed: 4, startDate: 0 });
+    expect(hasIntel(g)).toBe(false);
+    g.points = 20;
+    expect(castIntel(g)).toBe('');
+    expect(g.points).toBe(15);
+    expect(hasIntel(g)).toBe(true);
+    expect(castIntel(g)).toBe('cooldown');
+    for (let k = 0; k < INTEL_DAYS + 1; k++) step(g, W);
+    expect(hasIntel(g)).toBe(false);
+  });
+});

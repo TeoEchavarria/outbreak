@@ -41,17 +41,17 @@ export const PATHOGENS = {
   bacteria: {
     name: { es: 'Bacteria', en: 'Bacteria' },
     desc: { es: 'Resistente al clima y a la cura, pero contagia menos.', en: 'Climate and cure resistant, but spreads less.' },
-    base: { infectivity: -0.015, heatRes: 0.15, coldRes: 0.15, antiCure: 0.1 }, free: [], cure: 1,
+    base: { infectivity: -0.006, heatRes: 0.15, coldRes: 0.15, antiCure: 0.1 }, free: [], cure: 0.88,
   },
   fungus: {
     name: { es: 'Hongo', en: 'Fungus' },
     desc: { es: 'Lento pero difícil de detectar. Le cuesta el calor.', en: 'Slow but hard to detect. Struggles in heat.' },
-    base: { infectivity: -0.03, stealth: 0.35, coldRes: 0.3, heatRes: -0.1 }, free: [], cure: 0.9,
+    base: { infectivity: -0.014, stealth: 0.35, coldRes: 0.3, heatRes: -0.1 }, free: [], cure: 0.85,
   },
   parasite: {
     name: { es: 'Parásito', en: 'Parasite' },
     desc: { es: 'Casi invisible, pero se propaga despacio y mata poco.', en: 'Nearly invisible, but spreads slowly and kills little.' },
-    base: { infectivity: -0.02, stealth: 0.5 }, free: [], cure: 0.85,
+    base: { infectivity: -0.008, stealth: 0.5 }, free: [], cure: 0.8,
   },
 } as unknown as Record<PathogenType, PathogenInfo>;
 
@@ -68,7 +68,7 @@ PATHOGENS.necro = {
 PATHOGENS.simian = {
   name: { es: 'Gripe simia', en: 'Simian Flu' }, special: true, color: '#a9780f',
   desc: { es: 'Cada cierto tiempo salta de especie y gana contagio. La cura arranca antes.', en: 'Periodically jumps species and gains infectivity. The cure starts earlier.' },
-  base: { infectivity: 0.01 }, free: [], cure: 1.1, sp: { leapEvery: 55 },
+  base: { infectivity: 0.01 }, free: [], cure: 1.0, sp: { leapEvery: 55 },
 };
 PATHOGENS.shadow = {
   name: { es: 'Plaga sombra', en: 'Shadow Plague' }, special: true, color: '#5b2d9e',
@@ -78,7 +78,7 @@ PATHOGENS.shadow = {
 PATHOGENS.xeno = {
   name: { es: 'Cristal alienígena', en: 'Alien Crystal' }, special: true, color: '#2f7d32',
   desc: { es: 'Crece cuanto más se extiende y no entiende de hospitales. La cura es muy lenta.', en: 'Grows the more it spreads and ignores hospitals. The cure is very slow.' },
-  base: { infectivity: -0.02, antiCure: 0.2 }, free: [], cure: 0.6, sp: { snowball: 0.7, ignoreHealth: true },
+  base: { infectivity: -0.02, antiCure: 0.2 }, free: [], cure: 0.8, sp: { snowball: 0.7, ignoreHealth: true },
 };
 export const STANDARD_TYPES: PathogenType[] = ['bacteria', 'virus', 'fungus', 'parasite'];
 export const SPECIAL_TYPES: PathogenType[] = ['neural', 'necro', 'simian', 'shadow', 'xeno'];

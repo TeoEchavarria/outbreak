@@ -38,3 +38,8 @@
 - [x] Campaña progresiva: el capítulo N+1 exige GANAR el N (isLevelUnlocked + guarda en startSetup); la pantalla muestra 🔒, "Bloqueado: gana el capítulo N−1", botón deshabilitado y candados en la tira. Verificado con captura y prueba de que startSetup(level 3) se ignora.
 - [x] L_min: con cura ≥60 % e infección ≥50 %, el déficit de letalidad acelera la cura ×(1+0.6·d); no aplica a objetivos de muertes/extinción ni a plagas lateKill. Efecto sobre los bots: ninguno visible (todos ganan o pierden igual en sim_pace/sim_levels/sim_infinite) → es una presión suave que solo muerde a builds de puro contagio.
 - [ ] Ideas de plagas especiales (texto del usuario): NO implementadas ni verificadas en wiki/Ndemic; Gusano neural sigue durando ~30 min.
+
+## Actualización (matriz + información)
+- [x] sim_matrix.ts (9 tipos × 3 dificultades × 4 estrategias × semillas) y retoques de balance (ver BALANCE.md).
+- [x] Información como recurso: sin "Reconocimiento" (5 ADN, 30 días, CD 50) la cura se ve aproximada (~10 %), la tasa/ETA y las medidas por país se ocultan (capa Respuesta en 3 niveles) y el panel de diagnóstico avisa de que vas a ciegas.
+- [ ] Brutal con bots: 0–2/6 en varios tipos; falta un bot adaptativo o validación humana. Gusano neural en brutal 0/6. Simio brutal 0–1/6.
