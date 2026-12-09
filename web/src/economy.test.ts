@@ -38,3 +38,13 @@ describe('campana progresiva', () => {
     expect(isLevelUnlocked({ stars: { 1: 0, 2: 3 } }, 2)).toBe(false);
   });
 });
+
+import { computeStats, SYMPTOM_COMBOS } from './game/upgrades';
+describe('combos de sintomas', () => {
+  it('el par aporta transmision extra solo en su canal', () => {
+    const solo = computeStats(['cough']), par = computeStats(['cough', 'sneeze']), ref = computeStats(['sneeze']);
+    expect(par.airborne).toBeGreaterThan(solo.airborne + ref.airborne - 1e-9);
+    expect(par.water).toBe(solo.water);
+    expect(SYMPTOM_COMBOS.length).toBeGreaterThan(2);
+  });
+});

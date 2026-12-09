@@ -98,6 +98,14 @@ export const UPGRADES: Upgrade[] = [
 
 export const UPGRADE_BY_ID = new Map(UPGRADES.map((x) => [x.id, x]));
 
+/** Combos de sintomas: tener el par aporta transmision extra en un canal concreto (no todos los combos valen siempre). */
+export const SYMPTOM_COMBOS: { ids: [string, string]; fx: Partial<Effects>; es: string; en: string }[] = [
+  { ids: ['cough', 'sneeze'], fx: { airborne: 0.02 }, es: 'Tos + estornudos: más contagio por aire', en: 'Cough + sneezing: more airborne spread' },
+  { ids: ['fever', 'sweating'], fx: { crowd: 0.012 }, es: 'Fiebre + sudoración: más contagio por contacto', en: 'Fever + sweating: more contact spread' },
+  { ids: ['nausea', 'diarrhea'], fx: { water: 0.02 }, es: 'Náuseas + diarrea: más contagio por agua', en: 'Nausea + diarrhea: more waterborne spread' },
+  { ids: ['rash', 'fever'], fx: { crowd: 0.01, infectivity: 0.005 }, es: 'Erupciones + fiebre: contacto cercano', en: 'Rash + fever: close contact' },
+];
+
 export function computeStats(owned: string[], base: Partial<Effects> = {}): Effects {
   const s: Effects = { ...BASE_STATS };
   for (const [k, v] of Object.entries(base) as [keyof Effects, number][]) s[k] += v;
@@ -106,5 +114,6 @@ export function computeStats(owned: string[], base: Partial<Effects> = {}): Effe
     if (!up) continue;
     for (const [k, v] of Object.entries(up.fx) as [keyof Effects, number][]) s[k] += v;
   }
+  for (const c of SYMPTOM_COMBOS) if (owned.includes(c.ids[0]) && owned.includes(c.ids[1])) for (const [k, v] of Object.entries(c.fx) as [keyof Effects, number][]) s[k] += v;
   return s;
 }

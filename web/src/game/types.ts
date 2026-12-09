@@ -165,6 +165,7 @@ export interface GameState {
   paid?: number; // genes comprados (sube el coste de los siguientes)
   evs?: import('./worldEvents').ActiveEvent[]; // eventos del mundo y tarjetas activas
   evLast?: number; // dia del ultimo evento
+  jumps?: Record<string, number>; // saltos recientes por foco y tipo (a|air...) para el decaimiento
   intel?: number; // dia hasta el que dura el reconocimiento (informacion exacta de cura y medidas)
   pulse?: { kind: 'surge' | 'latent'; u: number }; // pulso temporal con decaimiento (trade-off)
   card?: { deck: number }; // decision global pendiente (pausa el juego)

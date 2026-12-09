@@ -1,6 +1,6 @@
 import { chance, next, pick } from './rng';
 import { ABILITIES } from './abilities';
-import { C_MAX, LMIN_DEFAULT, terminalPressure, incomeCapped, intensity, progressX, stepCost } from './balance';
+import { C_MAX, JUMP_RECOVERY, jumpFactor, LMIN_DEFAULT, terminalPressure, incomeCapped, intensity, progressX, stepCost } from './balance';
 import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { scoreOf } from './score';
@@ -18,7 +18,7 @@ export const DIFFICULTY: Record<Difficulty, { cure: number; detect: number; meas
 
 const CURE_BASE_DAYS = 345;
 const LETH_SCALE = 0.55; // ritmo de las muertes
-const BETA_SCALE = 0.235; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
+const BETA_SCALE = 0.21; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
 const AWARE_START = 0.04; // fraccion de capacidad cientifica alertada que inicia la investigacion
 const KILL_THRESHOLD = 2000000; // sobrevivientes con los que la humanidad se da por extinta
 
@@ -438,6 +438,8 @@ export function step(g: GameState, W: World): void {
   // --- propagacion entre paises ---
   const seeded: { to: number; from: number; kind: 'air' | 'sea' | 'land' }[] = [];
   const travel = 1 - 0.85 * vis; // los enfermos viajan menos
+  const J = (g.jumps ??= {});
+  for (const k in J) { J[k] *= JUMP_RECOVERY; if (J[k] < 0.05) delete J[k]; }
   const leak = () => v.smuggle > 0 && next(g) < v.smuggle * 0.4;
   for (let a = 0; a < n; a++) {
     const A = cs[a];
@@ -446,7 +448,7 @@ export function step(g: GameState, W: World): void {
     const open = 1 - 0.55 * A.measures; // el miedo y los controles reducen los viajes aunque no haya cierre
     // aire
     if (!A.airClosed || sp.ignoreAirClosed || leak()) {
-      const T = f * W.paxDay[a] * 0.03 * v.air * travel * open * rm.global.air * rm.global.clean;
+      const T = f * W.paxDay[a] * 0.03 * v.air * travel * open * rm.global.air * rm.global.clean * jumpFactor('air', J[a + 'a'] ?? 0);
       if (T > 0) {
         const R = W.airOut[a];
         for (let k = 0; k < R.to.length; k++) {
@@ -459,7 +461,7 @@ export function step(g: GameState, W: World): void {
     }
     // mar
     if ((!A.seaClosed || leak()) && W.seaDay[a] > 0) {
-      const T = f * W.seaDay[a] * 0.012 * v.sea * travel * open * rm.global.sea * rm.global.clean;
+      const T = f * W.seaDay[a] * 0.012 * v.sea * travel * open * rm.global.sea * rm.global.clean * jumpFactor('sea', J[a + 's'] ?? 0);
       const R = W.seaOut[a];
       for (let k = 0; k < R.to.length; k++) {
         const b = R.to[k], B = cs[b];
@@ -474,7 +476,7 @@ export function step(g: GameState, W: World): void {
         const B = cs[b];
         if (B.i >= 0.5 || B.d >= 0.5 || B.s < 1) continue;
         if (B.landClosed && !leak()) continue;
-        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel * open * rm.global.clean))) seeded.push({ to: b, from: a, kind: 'land' });
+        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel * open * rm.global.clean * jumpFactor('land', J[a + 'l'] ?? 0)))) seeded.push({ to: b, from: a, kind: 'land' });
       }
     }
   }
@@ -482,6 +484,7 @@ export function step(g: GameState, W: World): void {
     const B = cs[sd.to];
     if (B.i >= 0.5 || B.s < 1) continue;
     seedCountry(g, W, sd.to, sd.from, sd.kind, 1);
+    const jk = sd.from + sd.kind[0]; J[jk] = (J[jk] ?? 0) + 1;
   }
   g.routes = g.routes.filter((r) => g.tick - r.t < 6);
 

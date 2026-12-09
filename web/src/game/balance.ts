@@ -43,3 +43,8 @@ export function terminalPressure(cure01: number, inf01: number, lethality: numbe
   const d = Math.max(0, 1 - lethality / Math.max(1e-6, lmin));
   return 1 + LMIN_PUSH * d;
 }
+
+// Decaimiento de saltos por foco: p = p_base * exp(-gamma * n), con recuperacion lenta (evita expansion exponencial).
+export const GAMMA = { air: 0.08, sea: 0.07, land: 0.04 } as const;
+export const JUMP_RECOVERY = 0.995;
+export const jumpFactor = (kind: keyof typeof GAMMA, n: number) => Math.exp(-GAMMA[kind] * n);

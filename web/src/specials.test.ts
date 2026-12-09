@@ -85,7 +85,7 @@ describe('habilidades activas', () => {
       for (let k = 0; k < 20; k++) step(g, W);
       return g.countries[W.index.get('USA')!].i;
     };
-    expect(run(true)).toBeGreaterThan(run(false) * 1.3);
+    expect(run(true)).toBeGreaterThan(run(false) * 1.2);
   });
   it('furia de sangre mata parte del pais y devuelve ADN', () => {
     const g = mk('shadow'); g.points = 99; buy(g, 'rage');
