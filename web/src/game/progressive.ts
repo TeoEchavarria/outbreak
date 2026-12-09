@@ -2,7 +2,7 @@
 // y cada nivel estrecha el espacio de builds viables (mas cura, mas vigilancia, menos ADN...).
 import { STANDARD_TYPES, type Level, type Objective } from './levels';
 
-export const FIRST_INFINITE_ID = 14;
+export const FIRST_INFINITE_ID = 9;
 export const THREATS = ['cureFast', 'watchful', 'strict', 'poor', 'lethalLimit', 'isolated'] as const;
 export type Threat = (typeof THREATS)[number];
 const THREAT_NAME: Record<Threat, { es: string; en: string }> = {

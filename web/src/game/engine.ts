@@ -3,6 +3,7 @@ import { ABILITIES } from './abilities';
 import { C_MAX, incomeCapped, intensity, progressX, stepCost } from './balance';
 import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
+import { scoreOf } from './score';
 import { CARD_DECK, REGIONS, WORLD_EVENTS, regionMods, validateCard, type ActiveEvent } from './worldEvents';
 import { UPGRADES, UPGRADE_BY_ID, computeStats } from './upgrades';
 import { FAMILY_OF, familyOf, forkSiblings } from './families';
@@ -619,9 +620,8 @@ function finish(g: GameState, status: 'won' | 'lost', reason: GameState['reason'
 
 export function computeScore(g: GameState, W: World): number {
   const tp = W.totalPop;
-  const base = (g.totals.d / tp) * 10000 + ((g.totals.i + g.totals.d) / tp) * 2000;
-  const bonus = g.status === 'won' ? 5000 + Math.max(0, 1500 - g.tick) * 4 : 0;
-  return Math.round((base + bonus) * g.params.score);
+  const par = g.level ? (levelById(g.level)?.par ?? 900) : 900;
+  return scoreOf({ won: g.status === 'won', difficulty: g.difficulty, chapter: g.level, days: g.tick, par, cure: g.cure.progress, genes: g.paid ?? 0, deadFrac: g.totals.d / tp, infFrac: (g.totals.i + g.totals.d) / tp });
 }
 
 

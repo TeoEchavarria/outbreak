@@ -8,13 +8,13 @@ import { WORLD as W } from './game/world';
 import * as audio from './game/audio';
 
 const SAVE_KEY = 'outbreak:save:v1';
-const PROG_KEY = 'outbreak:progress:v1';
-const BEST_KEY = 'outbreak:best:v1';
+const PROG_KEY = 'outbreak:progress:v2';
+const BEST_KEY = 'outbreak:best:v2';
 const LANG_KEY = 'outbreak:lang';
 const VIEW_KEY = 'outbreak:view';
 
 export type Screen = 'menu' | 'play' | 'levels' | 'type' | 'difficulty' | 'name' | 'pick' | 'game' | 'howto' | 'progress' | 'about';
-export interface Progress { stars: Record<number, number> }
+export interface Progress { stars: Record<number, number>; best?: Record<number, number> }
 export interface BestEntry { name: string; score: number; days: number; difficulty: Difficulty; level: number; date: number; won: boolean }
 export interface PendingSetup {
   level: number; // 0 = libre
@@ -89,6 +89,7 @@ interface Store {
   toggleNews: (open?: boolean) => void;
   quitToMenu: () => void;
   hasSave: () => boolean;
+  resetScores: () => void;
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -111,7 +112,7 @@ export const useStore = create<Store>((set, get) => ({
   upgradesOpen: false,
   newsOpen: false,
   setup: null,
-  progress: read<Progress>(PROG_KEY, { stars: {} }),
+  progress: read<Progress>(PROG_KEY, { stars: {}, best: {} }),
   best: read<BestEntry[]>(BEST_KEY, []),
   newRecord: false,
   earnedStars: 0,
@@ -204,6 +205,11 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   hasSave: () => loadSave() !== null,
+  resetScores: () => {
+    write(PROG_KEY, { stars: {}, best: {} }); write(BEST_KEY, []);
+    try { localStorage.removeItem('outbreak:playerId'); } catch { /* nada */ }
+    set({ progress: { stars: {}, best: {} }, best: [] });
+  },
 }));
 
 function onFinish(g: GameState, set: (p: Partial<Store>) => void, get: () => Store) {
@@ -213,11 +219,12 @@ function onFinish(g: GameState, set: (p: Partial<Store>) => void, get: () => Sto
   const prevTop = get().best[0]?.score ?? 0;
   write(BEST_KEY, best);
   let earned = 0;
-  const progress = { stars: { ...get().progress.stars } };
+  const progress: Progress = { stars: { ...get().progress.stars }, best: { ...(get().progress.best ?? {}) } };
   if (g.status === 'won' && g.level) {
     const lv = levelById(g.level)!;
     earned = stars(lv, g.tick);
     progress.stars[g.level] = Math.max(progress.stars[g.level] ?? 0, earned);
+    progress.best![g.level] = Math.max(progress.best![g.level] ?? 0, g.score);
     write(PROG_KEY, progress);
   }
   void submitRun({ name: g.name, score: g.score, stars: earned, won: g.status === 'won', level: g.level });
@@ -229,3 +236,14 @@ export function isLevelUnlocked(progress: Progress, id: number): boolean {
 }
 
 if (import.meta.env.DEV && typeof window !== "undefined") { (window as unknown as { __store: typeof useStore }).__store = useStore; (window as unknown as { __audio: typeof audio }).__audio = audio; }
+
+/** Capitulo actual de la campana: el primero sin estrellas (los capitulos 9+ son infinitos). */
+export function currentChapter(progress: Progress): number {
+  let k = 1;
+  while ((progress.stars[k] ?? 0) > 0) k++;
+  return k;
+}
+/** Puntos de campana para el ranking: mejor puntaje por capitulo + 100 por estrella. */
+export function campaignPoints(progress: Progress): number {
+  return Object.values(progress.best ?? {}).reduce((a, b) => a + b, 0) + 100 * Object.values(progress.stars).reduce((a, b) => a + b, 0);
+}

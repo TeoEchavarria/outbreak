@@ -156,13 +156,13 @@ export const LEVELS: Level[] = [
   },
 ];
 
-LEVELS.push(
-  { id: 9, type: 'neural', difficulty: 'normal', start: null, par: 1100, name: { es: 'Gusano silencioso', en: 'Silent Worm' }, desc: { es: 'Extingue a la humanidad con el gusano neural.', en: 'Wipe out humanity with the neural worm.' }, tip: { es: 'No te delata: hazlo letal solo cuando sea tarde para ellos.', en: 'It does not give you away: go lethal only when it is too late.' }, objective: { kind: 'extinction' }, mods: { cure: 0.5 } },
-  { id: 10, type: 'necro', difficulty: 'normal', start: null, par: 600, name: { es: 'Los que no descansan', en: 'The Restless' }, desc: { es: 'Mata al 80 % de la humanidad.', en: 'Kill 80% of humanity.' }, tip: { es: 'Los muertos siguen contagiando: no temas matar rápido.', en: 'The dead keep spreading: do not fear killing fast.' }, objective: { kind: 'deadPct', pct: 80 }, mods: { cure: 1.0 } },
-  { id: 11, type: 'simian', difficulty: 'normal', start: null, par: 520, name: { es: 'Salto de especie', en: 'Species Leap' }, desc: { es: 'Mata al 60 % antes de que llegue la cura.', en: 'Kill 60% before the cure arrives.' }, tip: { es: 'La cura empieza temprano. Corre.', en: 'The cure starts early. Run.' }, objective: { kind: 'deadPct', pct: 60 }, mods: { cure: 0.9 } },
-  { id: 12, type: 'shadow', difficulty: 'normal', start: null, par: 800, name: { es: 'Noche eterna', en: 'Eternal Night' }, desc: { es: 'Extingue a la humanidad en brutal.', en: 'Wipe out humanity on brutal.' }, tip: { es: 'Sin límites de clima, la letalidad crece sola.', en: 'No climate limits, lethality grows on its own.' }, objective: { kind: 'extinction' }, mods: { cure: 0.95 } },
-  { id: 13, type: 'xeno', difficulty: 'brutal', start: null, par: 600, name: { es: 'Cristal', en: 'Crystal' }, desc: { es: 'Transforma el 99 % del mundo (infectado o muerto).', en: 'Transform 99% of the world (infected or dead).' }, tip: { es: 'Crece sobre sí mismo: cuanto más, más rápido.', en: 'It snowballs: the more it has, the faster it goes.' }, objective: { kind: 'infectedPct', pct: 99 }, mods: { cure: 1.3 } },
-);
+export const SPECIAL_SCENARIOS: Level[] = [
+  { id: 101, type: 'neural', difficulty: 'normal', start: null, par: 1100, name: { es: 'Gusano silencioso', en: 'Silent Worm' }, desc: { es: 'Extingue a la humanidad con el gusano neural.', en: 'Wipe out humanity with the neural worm.' }, tip: { es: 'No te delata: hazlo letal solo cuando sea tarde para ellos.', en: 'It does not give you away: go lethal only when it is too late.' }, objective: { kind: 'extinction' }, mods: { cure: 0.5 } },
+  { id: 102, type: 'necro', difficulty: 'normal', start: null, par: 600, name: { es: 'Los que no descansan', en: 'The Restless' }, desc: { es: 'Mata al 80 % de la humanidad.', en: 'Kill 80% of humanity.' }, tip: { es: 'Los muertos siguen contagiando: no temas matar rápido.', en: 'The dead keep spreading: do not fear killing fast.' }, objective: { kind: 'deadPct', pct: 80 }, mods: { cure: 1.0 } },
+  { id: 103, type: 'simian', difficulty: 'normal', start: null, par: 520, name: { es: 'Salto de especie', en: 'Species Leap' }, desc: { es: 'Mata al 60 % antes de que llegue la cura.', en: 'Kill 60% before the cure arrives.' }, tip: { es: 'La cura empieza temprano. Corre.', en: 'The cure starts early. Run.' }, objective: { kind: 'deadPct', pct: 60 }, mods: { cure: 0.9 } },
+  { id: 104, type: 'shadow', difficulty: 'normal', start: null, par: 800, name: { es: 'Noche eterna', en: 'Eternal Night' }, desc: { es: 'Extingue a la humanidad en brutal.', en: 'Wipe out humanity on brutal.' }, tip: { es: 'Sin límites de clima, la letalidad crece sola.', en: 'No climate limits, lethality grows on its own.' }, objective: { kind: 'extinction' }, mods: { cure: 0.95 } },
+  { id: 105, type: 'xeno', difficulty: 'brutal', start: null, par: 600, name: { es: 'Cristal', en: 'Crystal' }, desc: { es: 'Transforma el 99 % del mundo (infectado o muerto).', en: 'Transform 99% of the world (infected or dead).' }, tip: { es: 'Crece sobre sí mismo: cuanto más, más rápido.', en: 'It snowballs: the more it has, the faster it goes.' }, objective: { kind: 'infectedPct', pct: 99 }, mods: { cure: 1.3 } },
+];
 
 export function objectiveProgress(
   o: Objective, t: { s: number; i: number; d: number; infectedCountries: number }, totalPop: number,
@@ -182,8 +182,9 @@ export function stars(level: Level, days: number): number {
 const INF_CACHE = new Map<number, Level>();
 /** Nivel por id: los fijos salen de LEVELS; los de la campana infinita (id >= 14) se generan al vuelo. */
 export function levelById(id: number): Level | undefined {
-  const fixed = LEVELS.find((l) => l.id === id);
+  const fixed = LEVELS.find((l) => l.id === id) ?? SPECIAL_SCENARIOS.find((l) => l.id === id);
   if (fixed) return fixed;
+  if (id >= 100) return undefined;
   if (id < FIRST_INFINITE_ID) return undefined;
   let lv = INF_CACHE.get(id);
   if (!lv) { lv = generateProgressiveLevel(id); INF_CACHE.set(id, lv); }

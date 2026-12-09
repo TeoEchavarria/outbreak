@@ -1,10 +1,9 @@
 import { DATA_SOURCE, WORLD as W } from '../game/world';
 import { getRanking, playerId, remote, type Metric, type Row } from '../ranking';
-import { FIRST_INFINITE_ID } from '../game/progressive';
-import { LEVELS, levelById, PATHOGENS, SPECIAL_TYPES, STANDARD_TYPES, type Level, type PathogenType } from '../game/levels';
+import { levelById, PATHOGENS, SPECIAL_TYPES, STANDARD_TYPES, type Level, type PathogenType } from '../game/levels';
 import type { Difficulty } from '../game/types';
 import { fmt } from '../i18n';
-import { loadSave, useStore } from '../store';
+import { campaignPoints, currentChapter, loadSave, useStore } from '../store';
 import { BackBtn, Backdrop, Dna, PathogenArt, Screen, Silver } from '../ui';
 import { useTr } from '../useTr';
 import MapStage, { ViewToggle } from '../components/MapStage';
@@ -123,45 +122,45 @@ export function LevelsScreen() {
   const go = useStore((s) => s.go);
   const progress = useStore((s) => s.progress);
   const startSetup = useStore((s) => s.startSetup);
-  const [tab, setTab] = useState<'normal' | 'special' | 'infinite'>('normal');
-  const [page, setPage] = useState(0);
-  const list = tab === 'infinite'
-    ? Array.from({ length: 8 }, (_, i) => levelById(FIRST_INFINITE_ID + page * 8 + i)!)
-    : LEVELS.filter((lv) => !!PATHOGENS[lv.type].special === (tab === 'special'));
   const es = lang === 'es';
+  const cur = currentChapter(progress);
+  const [sel, setSel] = useState(cur);
+  useEffect(() => { setSel(cur); }, [cur]); // al superar un capitulo la tarjeta avanza al siguiente
+  const lv = levelById(sel)!;
+  const info = PATHOGENS[lv.type];
+  const st = progress.stars[sel] ?? 0;
+  const best = progress.best?.[sel] ?? 0;
+  const status = st > 0 ? (es ? 'Superado' : 'Cleared') : sel === cur ? (es ? 'Capítulo actual' : 'Current chapter') : (es ? 'Pendiente' : 'Pending');
+  const first = Math.max(1, Math.min(sel - 5, cur + 4 - 11));
+  const dots = Array.from({ length: 12 }, (_, i) => first + i);
   return (
     <Backdrop>
       <BackBtn onClick={() => go('play')} />
       <Screen>
         <h1 className="title">{tr('level.title')}</h1>
-        <div className="lvl-tabs">
-          <button className={tab === 'normal' ? 'on' : ''} onClick={() => setTab('normal')}>{es ? 'Campaña normal' : 'Standard campaign'} <small>{LEVELS.filter((l) => !PATHOGENS[l.type].special).length}</small></button>
-          <button className={tab === 'infinite' ? 'on' : ''} onClick={() => setTab('infinite')}>∞ {es ? 'Campaña infinita' : 'Endless campaign'}</button>
-          <button className={tab === 'special' ? 'on special' : 'special'} onClick={() => setTab('special')}>★ {es ? 'Modos especiales' : 'Special modes'} <small>{LEVELS.filter((l) => PATHOGENS[l.type].special).length}</small></button>
+        <div className="chapcard" key={sel}>
+          <div className="chap-art"><LevelArt id={lv.id} type={lv.type} /></div>
+          <div className="chap-body">
+            <div className="lvl-n">{es ? 'Capítulo' : 'Chapter'} {lv.id} · {info.name[lang]} · {tr('new.' + lv.difficulty)}</div>
+            <h2>{lv.name[lang]}</h2>
+            <p className={`chap-status ${st > 0 ? 'ok' : ''}`}>{st > 0 ? '✔ ' : sel === cur ? '▶ ' : '○ '}{status}</p>
+            <p><b>{objText(lv, tr)}</b></p>
+            <p>{lv.desc[lang]}</p>
+            <p className="chap-tip">💡 {lv.tip[lang]}</p>
+            <p className="stars">{'★'.repeat(st)}<span style={{ opacity: 0.3 }}>{'★'.repeat(3 - st)}</span> {best > 0 && <small>· {es ? 'Mejor' : 'Best'}: {fmt(best, lang)}</small>}</p>
+            <button className="silver" onClick={() => startSetup({ level: lv.id, name: DEFAULT_NAME, difficulty: lv.difficulty, autoCollect: false, pathogen: lv.type })}>
+              {st > 0 ? (es ? 'Repetir capítulo' : 'Replay chapter') : (es ? 'Jugar capítulo' : 'Play chapter')} {lv.id}
+            </button>
+          </div>
         </div>
-        <p className="lvl-sub">{tab === 'infinite' ? (es ? 'Cada variante cierra más caminos ganadores: vigilancia, cura veloz y ADN escaso rotan. Lee las amenazas antes de elegir tu build.' : 'Each variant closes more winning paths: surveillance, fast cure and scarce DNA rotate. Read the threats before choosing your build.') : tab === 'normal'
-          ? (es ? 'Virus, bacterias, hongos y parásitos: aprende las reglas del contagio.' : 'Viruses, bacteria, fungi and parasites: learn how contagion works.')
-          : (es ? 'Plagas con reglas propias, genes exclusivos y habilidades activas.' : 'Plagues with their own rules, exclusive genes and active abilities.')}</p>
-        <div className="grid-levels">
-          {list.map((lv) => {
-            const info = PATHOGENS[lv.type];
-            const st = progress.stars[lv.id] ?? 0;
-            return (
-              <div key={lv.id} className={`card3 ${info.special ? 'tinted' : ''}`} style={info.color ? ({ ['--tint' as string]: info.color } as React.CSSProperties) : undefined}
-                onClick={() => startSetup({ level: lv.id, name: DEFAULT_NAME, difficulty: lv.difficulty, autoCollect: false, pathogen: lv.type })}>
-                <div className="lvl-n">{tr('level.label', { n: lv.id })} · {info.name[lang]} · {tr('new.' + lv.difficulty)}</div>
-                <h2 style={{ fontSize: 'clamp(18px,3vh,26px)' }}>{lv.name[lang]}</h2>
-                <LevelArt id={lv.id} type={lv.type} />
-                <p>{objText(lv, tr)}</p>
-                <p className="stars">{'★'.repeat(st)}<span style={{ opacity: 0.3 }}>{'★'.repeat(3 - st)}</span></p>
-              </div>
-            );
+        <div className="chapstrip">
+          <button disabled={sel <= 1} onClick={() => setSel(sel - 1)}>◂</button>
+          {dots.map((n) => {
+            const stn = progress.stars[n] ?? 0;
+            return <button key={n} className={`${n === sel ? 'on' : ''} ${stn > 0 ? 'done' : n === cur ? 'now' : ''}`} onClick={() => setSel(n)} title={`${es ? 'Capítulo' : 'Chapter'} ${n}`}>{n}<small>{stn > 0 ? '★'.repeat(stn) : n === cur ? '▶' : '·'}</small></button>;
           })}
+          <button onClick={() => setSel(sel + 1)}>▸</button>
         </div>
-        {tab === 'infinite' && <div style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '6px auto 0' }}>
-          <button className="silver small" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>◂</button>
-          <span style={{ alignSelf: 'center', fontWeight: 800 }}>{es ? 'Variantes' : 'Variants'} {page * 8 + 1}–{page * 8 + 8}</span>
-          <button className="silver small" onClick={() => setPage((p) => p + 1)}>▸</button></div>}
       </Screen>
     </Backdrop>
   );
@@ -322,7 +321,8 @@ export function ProgressScreen() {
   const [metric, setMetric] = useState<Metric>('stars');
   const [rows, setRows] = useState<Row[]>([]);
   const es = lang === 'es';
-  const myScore = best.reduce((a, b) => a + b.score, 0);
+  const myScore = campaignPoints(progress);
+  const resetScores = useStore((s) => s.resetScores);
   useEffect(() => {
     let live = true;
     void getRanking(metric, { id: playerId(), name: es ? 'Tú' : 'You', stars: total, score: myScore, worlds: cleared }).then((r) => { if (live) setRows(r); });
@@ -338,10 +338,11 @@ export function ProgressScreen() {
           <div className="lvl-tabs">
             {(['stars', 'score', 'worlds'] as Metric[]).map((m) => <button key={m} className={metric === m ? 'on' : ''} onClick={() => setMetric(m)}>{m === 'stars' ? (es ? 'Estrellas' : 'Stars') : m === 'score' ? (es ? 'Puntaje' : 'Score') : (es ? 'Mundos' : 'Worlds')}</button>)}
           </div>
+          <button className="silver small" style={{ margin: '4px 0' }} onClick={() => { if (window.confirm(es ? '¿Reiniciar todos los puntajes y el progreso?' : 'Reset all scores and progress?')) resetScores(); }}>{es ? 'Reiniciar puntajes' : 'Reset scores'}</button>
           <div className="scores">
             {rows.slice(0, 8).map((r) => <div key={r.id}><span>{r.rank}. {r.name}</span><b>{r.stars} ★ · {fmt(r.score, lang)} · {r.worlds}</b></div>)}
           </div>
-          <p>{tr('progress.levels')}: <b>{cleared}/{LEVELS.length}</b> · {tr('progress.stars')}: <b>{total}/{LEVELS.length * 3}</b> ★</p>
+          <p>{tr('progress.levels')}: <b>{cleared}</b> · {tr('progress.stars')}: <b>{total}</b> ★</p>
           <div className="row-title">{tr('menu.best')}</div>
           <div className="scores">
             {best.length === 0 && <div>{tr('menu.noBest')}</div>}

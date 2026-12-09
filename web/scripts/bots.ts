@@ -1,7 +1,7 @@
 // Bots reutilizables para los simuladores de plagas especiales.
 import { abilitiesFor } from '../src/game/abilities';
 import { buy, canBuy, castAbility, collectBubble, newGame, step } from '../src/game/engine';
-import { LEVELS } from '../src/game/levels';
+import { levelById } from '../src/game/levels';
 import { next } from '../src/game/rng';
 import type { GameState } from '../src/game/types';
 import { UPGRADE_BY_ID } from '../src/game/upgrades';
@@ -48,7 +48,7 @@ function useAbilities(g: GameState) {
 
 export function play(levelId: number, seed: number, start: string, mode: 'sin' | 'genes' | 'full', killAt: number, trace = 0) {
   const special = mode !== 'sin';
-  const lv = LEVELS.find((l) => l.id === levelId)!;
+  const lv = levelById(levelId)!;
   const g = newGame(W, { name: 'bot', startId: start, difficulty: lv.difficulty, autoCollect: false, seed, startDate: 0, level: levelId, pathogen: lv.type });
   const r = { seed: seed * 7 + 3 };
   const sp = special ? SPECIAL[lv.type] ?? [] : [];

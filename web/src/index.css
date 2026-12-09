@@ -384,3 +384,13 @@ h1, h2, h3, p { margin: 0; }
 .cardmodal .card b { font-size: 17px; } .cardmodal .card span { font-size: 13px; opacity: 0.9; }
 .cardmodal .fxs { display: flex; flex-wrap: wrap; gap: 4px; } .cardmodal .fxs i { font-style: normal; font-size: 12px; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
 .cardmodal .fxs .pos { background: #124a2a; color: #8dffa8; } .cardmodal .fxs .neg { background: #4a1220; color: #ff9a9a; }
+
+.chapcard { display: flex; gap: 22px; align-items: stretch; width: min(920px, 94%); margin: 0 auto; padding: 16px; border-radius: 10px; background: rgba(60, 4, 24, 0.55); border: 2px solid rgba(255, 255, 255, 0.35); animation: cbin2 0.35s ease-out; }
+@keyframes cbin2 { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.chapcard .chap-art { flex: 0 0 42%; display: flex; } .chapcard .chap-art .lvl-scene { width: 100%; height: auto; min-height: 220px; }
+.chapcard .chap-body { flex: 1; display: flex; flex-direction: column; gap: 6px; text-align: left; justify-content: center; }
+.chapcard h2 { margin: 0; font-size: clamp(22px, 4.4vh, 38px); } .chapcard p { margin: 0; font-size: clamp(13px, 2.2vh, 17px); }
+.chap-status { font-weight: 800; color: #ffd0dc; } .chap-status.ok { color: #8dffa8; } .chap-tip { opacity: 0.85; }
+.chapstrip { display: flex; gap: 5px; justify-content: center; margin: 12px auto 0; flex-wrap: nowrap; }
+.chapstrip button { min-width: 44px; padding: 3px 6px; font-weight: 800; border-radius: 5px; border: 1px solid #fff8; background: rgba(8, 20, 34, 0.6); color: #fff; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.chapstrip button small { font-size: 9px; color: #ffd54a; } .chapstrip button.on { outline: 3px solid #ffe14d; } .chapstrip button.done { background: rgba(20, 100, 50, 0.7); } .chapstrip button.now { background: rgba(160, 20, 60, 0.85); }

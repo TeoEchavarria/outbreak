@@ -1,11 +1,11 @@
 // Compara una partida "humana" de los niveles especiales (9-13): solo estandar, + genes especiales, + genes y habilidades.
 // Uso: npx vite-node scripts/sim_special.ts
-import { LEVELS } from '../src/game/levels';
+import { levelById } from '../src/game/levels';
 import { play } from './bots';
 const med = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : NaN);
 console.log('nivel                         | solo estandar           | + genes especiales      | + genes y habilidades');
-for (const levelId of [9, 10, 11, 12, 13]) {
-  const lv = LEVELS.find((l) => l.id === levelId)!;
+for (const levelId of [101, 102, 103, 104, 105]) {
+  const lv = levelById(levelId)!;
   const modes = ['sin', 'genes', 'full'] as const;
   const out: Record<string, { won: number; n: number; days: number[] }> = { sin: { won: 0, n: 0, days: [] }, genes: { won: 0, n: 0, days: [] }, full: { won: 0, n: 0, days: [] } };
   for (const [seed, start] of [[1, 'COL'], [2, 'IND'], [3, 'USA'], [4, 'NGA']] as const) for (const kill of [0.6, 0.9]) {
