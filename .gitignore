@@ -17,3 +17,5 @@ _build
 \#*\#
 .DS_Store
 doc*/
+
+!web/docs/
