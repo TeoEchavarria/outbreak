@@ -12,7 +12,10 @@ import { TraitChips } from './TraitChips';
 import Legend from './Legend';
 import AbilityBar from './AbilityBar';
 import DnaCounter from './DnaCounter';
+import WorldIntel from './WorldIntel';
 import { useDnaSounds } from './useDnaSounds';
+import * as audio from '../game/audio';
+import { CARD_DECK, WORLD_EVENTS, isGood, type Mods } from '../game/worldEvents';
 import Fit from './Fit';
 import LabPanel from './LabPanel';
 import { UPGRADE_BY_ID } from '../game/upgrades';
@@ -22,6 +25,12 @@ const SPEEDS: [number, string][] = [[0, '❚❚'], [1, '▶'], [1.5, '▶▶'], 
 
 
 export function newsText(n: NewsItem, tr: (k: string, p?: Record<string, string | number>) => string, lang: 'es' | 'en') {
+  if (n.k === 'wev') {
+    const ev = WORLD_EVENTS.find((e) => e.id === n.p.e);
+    const f = Number(n.p.f);
+    return ev ? '🌍 ' + ev[lang].replace('{r}', n.p.r ? tr('region.' + n.p.r) : '') + (f > 0 ? ' ▲' : f < 0 ? ' ▼' : '') : '';
+  }
+  if (n.k === 'wcard') { const c = CARD_DECK.flatMap((d) => d.cards).find((x) => x.id === n.p.e); return c ? '📜 ' + c.title[lang] : ''; }
   const p: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(n.p)) {
     if (k === 'c') { const c = W.countries[W.index.get(String(v)) ?? 0]; p.c = `${c.flag} ${lang === 'es' ? c.es : c.name}`; }
@@ -100,6 +109,17 @@ export default function GameScreen() {
   const d = gameDate(g);
   const dd = (n: number) => String(n).padStart(2, '0');
   const lastNews = g.news[g.news.length - 1];
+  const [banner, setBanner] = useState<string | null>(null);
+  const pickCard = useStore((s) => s.pickCard);
+  const cardPending = !!g.card;
+  useEffect(() => { if (cardPending) useStore.getState().setSpeed(0); }, [cardPending]); // decidir con el juego en pausa
+  useEffect(() => {
+    const n = g.news[g.news.length - 1];
+    if (!n || !/^cure(25|50|75)$/.test(n.k) || g.tick - n.t > 1) return;
+    setBanner(n.k); audio.sfx('alert');
+    const id = setTimeout(() => setBanner(null), 5000);
+    return () => clearTimeout(id);
+  }, [g.news.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const cIdx = hover ?? selected;
   const pHealthy = (t.s / W.totalPop) * 100, pInf = (t.i / W.totalPop) * 100, pDead = (t.d / W.totalPop) * 100;
   const prog = lv ? objectiveProgress(lv.objective, t, W.totalPop) : 0;
@@ -112,6 +132,7 @@ export default function GameScreen() {
         <button className="gear" onClick={() => setMenu(true)} aria-label="menu">⚙</button>
         <div className="cyanbox newsbar" onClick={() => toggleNews(true)}>
           <span className="chip">📰 {tr('hud.news')}</span>
+          {banner && <div className={`cbanner ${banner}`} onClick={() => setBanner(null)}>⚕ {tr('banner.' + banner)}</div>}
           <span className="txt" key={g.news.length}>{lastNews ? newsText(lastNews, tr, lang) : tr('news.empty')}</span>
         </div>
         <div className="cyanbox datebox">
@@ -137,6 +158,21 @@ export default function GameScreen() {
         {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
         <Legend />
         <AbilityBar />
+        {!anyOpen && <WorldIntel g={g} />}
+        {g.card && (
+          <div className="cardmodal" onClick={(e) => e.stopPropagation()}>
+            <h2>{CARD_DECK[g.card.deck].headline[lang]}</h2>
+            <div className="cards">
+              {CARD_DECK[g.card.deck].cards.map((c, i) => (
+                <button key={c.id} className={`card ${c.type}`} onClick={() => pickCard(i)}>
+                  <b>{c.title[lang]}</b>
+                  <span>{c.summary[lang]}</span>
+                  <div className="fxs">{(Object.entries(c.fx) as [keyof Mods, number][]).filter(([, v]) => v !== 0).map(([k, v]) => <i key={k} className={isGood(k, v) ? 'pos' : 'neg'}>{isGood(k, v) ? '▲' : '▼'} {tr('mod.' + k)} {v > 0 ? '+' : ''}{Math.round(v * 100)}%</i>)}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {g.sandbox && <LabPanel />}
 
         <div className="bl">

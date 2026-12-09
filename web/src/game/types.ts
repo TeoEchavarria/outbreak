@@ -163,6 +163,9 @@ export interface GameState {
   boost?: Record<number, number>; // paises con alineacion cristalina hasta el dia
   spent?: Record<string, number>; // ADN pagado por cada gen (para devolverlo)
   paid?: number; // genes comprados (sube el coste de los siguientes)
+  evs?: import('./worldEvents').ActiveEvent[]; // eventos del mundo y tarjetas activas
+  evLast?: number; // dia del ultimo evento
+  card?: { deck: number }; // decision global pendiente (pausa el juego)
   flags: Record<string, number>;
   daily?: { inf: number; dead: number };
   level: number; // 0 = partida libre

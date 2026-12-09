@@ -3,6 +3,7 @@ import { ABILITIES } from './abilities';
 import { C_MAX, incomeCapped, intensity, progressX, stepCost } from './balance';
 import { LEVELS, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
+import { CARD_DECK, REGIONS, WORLD_EVENTS, regionMods, validateCard, type ActiveEvent } from './worldEvents';
 import { UPGRADES, UPGRADE_BY_ID, computeStats } from './upgrades';
 import { FAMILY_OF, familyOf, forkSiblings } from './families';
 import { familyAff, geneFamilyW } from './traits';
@@ -366,6 +367,7 @@ export function step(g: GameState, W: World): void {
   }
   const v = { ...g.stats };
   const mods = countryMods(g, W);
+  const rm = regionMods(g.evs, g.tick);
   if (sp.airBoost) v.air += sp.airBoost;
   if (sp.lethalRamp) v.lethality += Math.min(0.02, g.tick * sp.lethalRamp);
   if (sp.lateKill && g.totals.i + g.totals.d < sp.lateKill * W.totalPop) v.lethality = 0;
@@ -394,7 +396,8 @@ export function step(g: GameState, W: World): void {
     const snow = sp.snowball ? 1 + sp.snowball * ((g.totals.i + g.totals.d) / W.totalPop) : 1;
     const loc = (g.structs?.includes(a) ? 1 + v.structBoost : 1) * (g.boost && g.boost[a] > g.tick ? 2 : 1);
     const infA = v.infectivity + mods.totI * (mods.im[a] - 1);
-    const beta = BETA_SCALE * loc * (infA + chan) * snow * W.densF[a] * (1 - climate) * (1 - 0.7 * c.measures * (1 - Math.min(0.8, v.evade)));
+    const evSp = rm.global.spread * (rm.byRegion[data.region]?.spread ?? 1);
+    const beta = BETA_SCALE * evSp * loc * (infA + chan) * snow * W.densF[a] * (1 - climate) * (1 - 0.7 * c.measures * (1 - Math.min(0.8, v.evade)));
     const newI = c.s * (1 - Math.exp(-beta * f));
     c.s -= newI; c.i += newI; dayInf += newI;
     const lethA = v.lethality > 0 ? Math.max(0, v.lethality + mods.totL * (mods.lm[a] - 1)) : 0;
@@ -407,7 +410,7 @@ export function step(g: GameState, W: World): void {
     }
     if (c.s < 0) c.s = 0;
     // deteccion y medidas
-    const known = c.d + c.i * vis;
+    const known = (c.d + c.i * vis) * rm.global.detect;
     const thr = Math.max(25, data.pop * 3e-6) * (1.45 - data.hc / 100) * D.detect * W.detMul[a];
     if (!c.detected && known >= thr) {
       c.detected = true;
@@ -415,7 +418,7 @@ export function step(g: GameState, W: World): void {
     }
     if (c.detected) {
       const ratio = known / data.pop;
-      const target = Math.min(1, ratio / 1.5e-4) * (0.35 + 0.65 * (data.hc / 100)) * D.measures;
+      const target = Math.min(1, ratio / 1.5e-4) * (0.35 + 0.65 * (data.hc / 100)) * D.measures * rm.global.measures;
       c.measures += (Math.min(1, target) - c.measures) * 0.06;
       closeBorders(g, W, a, ratio);
     }
@@ -434,7 +437,7 @@ export function step(g: GameState, W: World): void {
     const open = 1 - 0.55 * A.measures; // el miedo y los controles reducen los viajes aunque no haya cierre
     // aire
     if (!A.airClosed || sp.ignoreAirClosed || leak()) {
-      const T = f * W.paxDay[a] * 0.03 * v.air * travel * open;
+      const T = f * W.paxDay[a] * 0.03 * v.air * travel * open * rm.global.air * rm.global.clean;
       if (T > 0) {
         const R = W.airOut[a];
         for (let k = 0; k < R.to.length; k++) {
@@ -447,7 +450,7 @@ export function step(g: GameState, W: World): void {
     }
     // mar
     if ((!A.seaClosed || leak()) && W.seaDay[a] > 0) {
-      const T = f * W.seaDay[a] * 0.012 * v.sea * travel * open;
+      const T = f * W.seaDay[a] * 0.012 * v.sea * travel * open * rm.global.sea * rm.global.clean;
       const R = W.seaOut[a];
       for (let k = 0; k < R.to.length; k++) {
         const b = R.to[k], B = cs[b];
@@ -462,7 +465,7 @@ export function step(g: GameState, W: World): void {
         const B = cs[b];
         if (B.i >= 0.5 || B.d >= 0.5 || B.s < 1) continue;
         if (B.landClosed && !leak()) continue;
-        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel * open))) seeded.push({ to: b, from: a, kind: 'land' });
+        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel * open * rm.global.clean))) seeded.push({ to: b, from: a, kind: 'land' });
       }
     }
   }
@@ -502,10 +505,12 @@ export function step(g: GameState, W: World): void {
     let rate = (100 / CURE_BASE_DAYS) * (0.35 + 1.65 * Math.min(1, aware * 1.2)) * fear * D.cure;
     rate /= 1 + 1.6 * v.drugRes;
     rate *= 1 - Math.min(0.85, v.antiCure);
+    rate *= rm.global.cure;
     g.cure.rate = rate;
     g.cure.progress = Math.min(100, g.cure.progress + rate);
     for (const m of [25, 50, 75]) {
       if (g.cure.progress >= m && !g.flags['cure' + m]) { g.flags['cure' + m] = g.tick; log(g, 'cure' + m); }
+      else if (g.cure.progress < m - 3 && g.flags['cure' + m]) delete g.flags['cure' + m]; // retroceso real: el hito se vuelve a armar (sin spam por fluctuaciones)
     }
   }
 
@@ -538,6 +543,22 @@ export function step(g: GameState, W: World): void {
   const par = g.level ? (LEVELS.find((l) => l.id === g.level)?.par ?? 400) : 400;
   const xp = progressX(g.tick, par, (t.i + t.d) / W.totalPop, g.cure.progress);
   const inten = intensity(xp);
+  // --- eventos del mundo: mas frecuentes en el medio juego; potencian o penalizan cualidades que tienes ---
+  g.evs = (g.evs ?? []).filter((e) => e.until > g.tick);
+  if (t.infectedCountries > 0 && g.tick - (g.evLast ?? -99) >= 14 && g.evs.filter((e) => e.kind === 'event').length < 2 && chance(g, 0.03 * inten)) {
+    const pool = WORLD_EVENTS.flatMap((ev) => { const fit = ev.fit(v); return Array(fit !== 0 ? 3 : 1).fill(ev); });
+    const ev = pick(g, pool);
+    const fit = ev.fit(v);
+    const region = ev.scope === 'region' ? pick(g, [...REGIONS]) : undefined;
+    const mods = fit > 0 ? ev.up : fit < 0 ? ev.down : undefined;
+    g.evLast = g.tick;
+    g.evs.push({ id: ev.id, until: g.tick + ev.L, region, mods: mods ?? {}, kind: 'event', fit });
+    log(g, 'wev', { e: ev.id, r: region ?? '', f: fit });
+  }
+  // --- tarjetas de decision global en los hitos del avance (se eligen con el juego en pausa) ---
+  for (const [i, th] of [[0, 0.22], [1, 0.5], [2, 0.78]] as const) {
+    if (!g.sandbox && !g.flags['card' + i] && xp >= th && t.infectedCountries > 0 && !g.card) { g.flags['card' + i] = g.tick; g.card = { deck: i % CARD_DECK.length }; break; }
+  }
   const activity = Math.log2(1 + t.infectedCountries) * (0.5 + (t.i + t.d) / W.totalPop) + act * 20;
   g.dnaRate = (incomeCapped(activity, g.points) * (0.55 + 0.45 * inten) + (g.structs?.length ?? 0) * (0.18 + v.structDna) * Math.max(0, 1 - g.points / C_MAX) * Math.sqrt(dnaDecay(g.tick))) * D.dna;
   g.dnaAcc = (g.dnaAcc ?? 0) + g.dnaRate;
@@ -670,4 +691,19 @@ export function labSpawn(g: GameState, W: World, what: 'bubbles' | 'cure' | 'pla
 
 export function gameDate(g: GameState): Date {
   return new Date(g.startDate + g.tick * 86400000);
+}
+
+
+/** El jugador elige una tarjeta del evento global pendiente: efecto temporal con trade-off (nunca ventaja pura). */
+export function chooseCard(g: GameState, idx: number): boolean {
+  if (!g.card) return false;
+  const card = CARD_DECK[g.card.deck].cards[idx];
+  if (!card) return false;
+  validateCard(card);
+  const mods: ActiveEvent['mods'] = {};
+  for (const [k, v] of Object.entries(card.fx)) (mods as Record<string, number>)[k] = 1 + (v as number);
+  (g.evs ??= []).push({ id: card.id, until: g.tick + 45, mods, kind: 'card' });
+  log(g, 'wcard', { e: card.id });
+  g.card = undefined;
+  return true;
 }

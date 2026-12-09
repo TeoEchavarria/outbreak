@@ -6,10 +6,10 @@
 - [ ] Pulsos de trade-off (Sobrecarga/Latencia) y victoria no trivial (L_min)
 - [ ] θ_s por nivel + panel "qué me falta"
 ## Mundo
-- [ ] Eventos del mundo acoplados a cualidades (worldEvents.ts) + ticker acotado
-- [ ] Tarjetas de evento global (3, nunca ventaja pura) + test del mazo
-- [ ] Banners de cura 25/50/75/100 con máquina de estados anti-spam
-- [ ] Inteligencia del mundo (sin infectar / activos / colapsados) en panel y mapa
+- [x] Eventos del mundo acoplados a cualidades (worldEvents.ts; frecuencia ∝ I(x), ≥14 días entre eventos, ticker de noticias)
+- [x] Tarjetas de evento global (3 por evento, validateCard, en x=.22/.5/.78, pausa) + tests
+- [x] Banners de cura 25/50/75 (disparo único + re-armado si retrocede >3 pts); 100 % = pantalla de derrota
+- [x] Inteligencia del mundo: panel con 3 contadores (clic salta al país mayor del grupo). Pendiente: marcado visual de colapsados en el mapa
 - [ ] Campaña infinita progresiva (progressive.ts) + estrellas/puntaje
 - [ ] Ranking: cliente local + servidor opcional MongoDB (sin credenciales en repo)
 ## Visual / UX

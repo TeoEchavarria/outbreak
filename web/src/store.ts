@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
-import { buy, castAbility, collectBubble, devolve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
+import { buy, castAbility, chooseCard, collectBubble, devolve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
 import { LEVELS, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
 import { WORLD as W } from './game/world';
@@ -81,6 +81,7 @@ interface Store {
   buyUpgrade: (id: string) => void;
   devolveUpgrade: (id: string) => void;
   collect: (id: number) => void;
+  pickCard: (i: number) => void;
   select: (i: number | null) => void;
   setLayer: (l: Layer) => void;
   toggleUpgrades: (open?: boolean) => void;
@@ -171,6 +172,10 @@ export const useStore = create<Store>((set, get) => ({
     if (game && devolve(game, id)) { if (!game.sandbox) write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
   },
 
+  pickCard: (i) => {
+    const { game } = get();
+    if (game && chooseCard(game, i)) set((s) => ({ version: s.version + 1, speed: 1 }));
+  },
   collect: (id) => {
     const { game } = get();
     if (game && game.bubbles.some((b) => b.id === id)) { collectBubble(game, id); set((s) => ({ version: s.version + 1 })); }

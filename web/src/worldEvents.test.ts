@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { CARD_DECK, WORLD_EVENTS, regionMods, validateCard } from './game/worldEvents';
+import { chooseCard, newGame, step } from './game/engine';
+import { WORLD as W } from './game/world';
+
+describe('eventos y tarjetas del mundo', () => {
+  it('ninguna tarjeta es ventaja pura y hay 3 por evento', () => {
+    for (const ev of CARD_DECK) { expect(ev.cards.length).toBe(3); for (const c of ev.cards) expect(validateCard(c)).toBe(true); }
+  });
+  it('elegir una tarjeta aplica un efecto temporal y limpia la decision pendiente', () => {
+    const g = newGame(W, { name: 'x', startId: 'USA', difficulty: 'normal', autoCollect: false, seed: 5, startDate: 0 });
+    g.card = { deck: 0 };
+    expect(chooseCard(g, 0)).toBe(true);
+    expect(g.card).toBeUndefined();
+    const m = regionMods(g.evs, g.tick);
+    expect(m.global.cure).toBeGreaterThan(1);
+    expect(regionMods(g.evs, g.tick + 100).global.cure).toBe(1);
+  });
+  it('los eventos aparecen durante la partida y respetan el espacio entre ellos', () => {
+    const g = newGame(W, { name: 'x', startId: 'USA', difficulty: 'normal', autoCollect: false, seed: 9, startDate: 0 });
+    for (let k = 0; k < 400 && g.status === 'playing'; k++) step(g, W);
+    const n = g.news.filter((x) => x.k === 'wev');
+    expect(n.length).toBeGreaterThan(0);
+    for (let i = 1; i < n.length; i++) expect(n[i].t - n[i - 1].t).toBeGreaterThanOrEqual(14);
+    expect(WORLD_EVENTS.length).toBeGreaterThan(5);
+  });
+  it('el juego pide decision en los hitos y no apila tarjetas', () => {
+    const g = newGame(W, { name: 'x', startId: 'USA', difficulty: 'normal', autoCollect: false, seed: 3, startDate: 0 });
+    let seen = 0;
+    for (let k = 0; k < 900 && g.status === 'playing'; k++) { step(g, W); if (g.card) { seen++; chooseCard(g, 1); } }
+    expect(seen).toBeGreaterThanOrEqual(1);
+    expect(seen).toBeLessThanOrEqual(3);
+  });
+});
