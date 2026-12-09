@@ -352,3 +352,16 @@ h1, h2, h3, p { margin: 0; }
 .lvl-scene .ls-a { left: 12%; top: 14%; } .lvl-scene .ls-b { right: 12%; bottom: 10%; }
 .lvl-scene .ls-badge { position: absolute; right: 8px; top: 8px; width: clamp(26px, 5vh, 40px); height: clamp(26px, 5vh, 40px); background: rgba(0, 0, 0, 0.45); border-radius: 50%; padding: 4px; z-index: 3; }
 .lvl-scene .ls-badge svg { width: 100%; height: 100%; }
+
+/* estados de gen inequivocos: comprado (verde) / costeable ahora (dorado) / no costeable aun (gris azulado) / bloqueado (oscuro) */
+.evo .hexb.owned .hx polygon { fill: #1f9d57; stroke: #eafff1; stroke-width: 4; }
+.evo .hexb.afford .hx polygon { fill: #f2b705; stroke: #fff6c8; stroke-width: 4; }
+.evo .hexb.avail .hx polygon { fill: #3a3550; stroke: #8d86a8; stroke-width: 2.5; }
+.evo .hexb.locked .hx polygon { fill: #1c1a24; stroke: #4a4658; stroke-width: 2; }
+.evo .hexb.afford .cost { background: #5a3d00; border-color: #ffe27a; color: #fff6c8; }
+.evo .hexb.avail .cost { background: rgba(60, 8, 20, 0.92); border-color: #ff6d6d; color: #ff9a9a; }
+.evo .hexb.owned .face .ic, .evo .hexb.afford .face .ic { filter: none; }
+.evo .hexb.owned .tier { color: #eafff1; }
+.evo .hexb.afford .tier { color: #3a2800; }
+.evo-legend { position: fixed; left: 6vw; top: 78px; z-index: 5; display: flex; gap: 10px; align-items: center; padding: 3px 9px; background: rgba(20, 4, 10, 0.7); border-radius: 10px; color: #fff; font-size: 11px; font-weight: 700; }
+.evo-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; border: 1px solid #fff8; }

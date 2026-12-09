@@ -15,7 +15,7 @@
 ## Visual / UX
 - [x] Contagio/muerte por relleno de país + fronteras siempre visibles (mapa y globo) — verificado con capturas
 - [x] Países bloqueados en gris (LOCKED) en mapa y globo
-- [ ] Árbol: familias lógicas, pestaña especial fusionada, colores comprado/costeable/bloqueado
+- [x] Árbol: familias lógicas con huecos entre no relacionadas, pestaña especial fusionada en Habilidades, colores comprado (verde)/costeable (dorado)/falta ADN (gris) + leyenda
 - [x] Burbujas: anillo mayor con contraste por capa (blanco/magenta/amarillo) y buscador en el borde del globo
 ## Audio
 - [ ] Música con tensión progresiva; SFX distintos (spawn / recogida / pasivo)

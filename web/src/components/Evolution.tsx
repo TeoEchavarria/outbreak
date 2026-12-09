@@ -54,7 +54,7 @@ export interface Hive {
 }
 
 export function hiveLayout(cat: UpgradeCat, pathogen = '', aspect = 2.4): Hive {
-  const items = UPGRADES.filter((u) => u.cat === cat && (!u.only || u.only === pathogen));
+  const items = UPGRADES.filter((u) => (u.cat === cat || (cat === 'ability' && u.cat === 'special')) && (!u.only || u.only === pathogen));
   const ids = new Set(items.map((u) => u.id));
   const famOrder = new Map<string, number>();
   const count = new Map<string, number>();
@@ -68,26 +68,33 @@ export function hiveLayout(cat: UpgradeCat, pathogen = '', aspect = 2.4): Hive {
   const at = new Map<string, [number, number]>();
   const famCells = new Map<string, [number, number][]>();
   const place = (id: string, c: number, r: number) => { occ.set(key(c, r), id); at.set(id, [c, r]); const f = familyOf(id); famCells.set(f, [...(famCells.get(f) ?? []), [c, r]]); };
+  // familias relacionadas: solo se tocan las que comparten dependencias reales; el resto queda separado por un hueco
+  const rel = new Set<string>();
+  for (const u of items) for (const r of u.requires) if (ids.has(r) && familyOf(r) !== familyOf(u.id)) { rel.add(familyOf(u.id) + '|' + familyOf(r)); rel.add(familyOf(r) + '|' + familyOf(u.id)); }
+  const related = (a: string, b: string) => a === b || rel.has(a + '|' + b);
   for (const u of order) {
     const f = familyOf(u.id);
     const parents = u.requires.filter((r) => at.has(r));
     if (at.size === 0) { place(u.id, 0, 0); continue; }
+    const kin = [...at.entries()].filter(([id]) => related(f, familyOf(id))).map(([, p]) => p);
     const placed = [...at.values()];
-    const cx = placed.reduce((s, x) => s + ux(x[0]), 0) / placed.length, cy = placed.reduce((s, x) => s + uy(x[0], x[1]), 0) / placed.length;
+    const grp = kin.length ? kin : placed;
+    const cx = grp.reduce((s, x) => s + ux(x[0]), 0) / grp.length, cy = grp.reduce((s, x) => s + uy(x[0], x[1]), 0) / grp.length;
     const fam = famCells.get(f);
     const fx = fam ? fam.reduce((s, x) => s + ux(x[0]), 0) / fam.length : cx, fy = fam ? fam.reduce((s, x) => s + uy(x[0], x[1]), 0) / fam.length : cy;
-    const base = parents.length ? parents.map((p) => at.get(p)!) : fam ?? placed;
+    const base = parents.length ? parents.map((p) => at.get(p)!) : fam ?? (kin.length ? kin : placed);
     let best: [number, number] | null = null, bs = Infinity;
     let frontier = base.slice(); const seen = new Set(base.map((x) => key(x[0], x[1])));
-    for (let ring = 0; ring < 6 && !best; ring++) {
+    for (let ring = 0; ring < 8 && (!best || bs >= 50); ring++) {
       const nextF: [number, number][] = [];
       for (const [c, r] of frontier) for (const [nc, nr] of nb(c, r)) {
         const k = key(nc, nr);
         if (seen.has(k)) continue;
         seen.add(k); nextF.push([nc, nr]);
         if (occ.has(k)) continue;
-        const neighborsOcc = nb(nc, nr).filter(([a2, b2]) => occ.has(key(a2, b2))).length;
-        const sc = Math.hypot(ux(nc) - cx, (uy(nc, nr) - cy) * wy) + 0.6 * Math.hypot(ux(nc) - fx, uy(nc, nr) - fy) - 0.4 * neighborsOcc + ring * 1.5;
+        const around = nb(nc, nr).map(([a2, b2]) => occ.get(key(a2, b2))).filter((x): x is string => !!x);
+        const unrelated = around.filter((id) => !related(f, familyOf(id))).length;
+        const sc = Math.hypot(ux(nc) - cx, (uy(nc, nr) - cy) * wy) + 0.6 * Math.hypot(ux(nc) - fx, uy(nc, nr) - fy) - 0.4 * (around.length - unrelated) + 50 * unrelated + ring * 1.5;
         if (sc < bs - 1e-9 || (Math.abs(sc - bs) < 1e-9 && best && (nr < best[1] || (nr === best[1] && nc < best[0])))) { bs = sc; best = [nc, nr]; }
       }
       frontier = nextF;
@@ -179,8 +186,7 @@ export function Evolution({ g }: { g: GameState }) {
     }
     return out;
   }, [lay, visible]);
-  const isSpecial = !!PATHOGENS[g.pathogen as PathogenType]?.special;
-  const TABS: Tab[] = isSpecial ? ['disease', 'transmission', 'symptom', 'ability', 'special'] : ['disease', 'transmission', 'symptom', 'ability'];
+  const TABS: Tab[] = ['disease', 'transmission', 'symptom', 'ability'];
   const up = sel ? UPGRADE_BY_ID.get(sel) : null;
   const vis = visibility(g);
   const meters: [string, number, string][] = [
@@ -200,6 +206,11 @@ export function Evolution({ g }: { g: GameState }) {
             {t === 'disease' ? (lang === 'es' ? 'Enfermedad' : 'Disease') : t === 'special' ? '★ ' + (PATHOGENS[g.pathogen as PathogenType]?.name[lang] ?? tr('up.special')) : tr('up.' + t)}
           </button>
         ))}
+        <div className="evo-legend">
+          <span><i style={{ background: '#1f9d57' }} />{lang === 'es' ? 'Comprado' : 'Owned'}</span>
+          <span><i style={{ background: '#f2b705' }} />{lang === 'es' ? 'Costeable' : 'Affordable'}</span>
+          <span><i style={{ background: '#3a3550' }} />{lang === 'es' ? 'Falta ADN' : 'Need DNA'}</span>
+        </div>
         <button className="x" onClick={() => toggle(false)} aria-label={tr('up.close')}>✕</button>
       </div>
 
