@@ -54,3 +54,4 @@
 - [x] Vercel: proyecto outbreak-2026 (root web, auto-deploy desde master), protección de despliegue desactivada (público).
 - [x] Anti-bots: firewall + robots.txt + cabeceras/CSP + validación del ranking (nonce firmado, tiempo mínimo, eventos humanos, tasa).
 - [ ] BotID/Turnstile en el endpoint del ranking cuando se despliegue el servidor.
+- [~] Ranking en Vercel: funciones `web/api/{nonce,run,ranking}.mjs` (pool Mongo reutilizado, nonce único en colección `used_nonces` con TTL). Variables ya creadas en el proyecto: `RANKING_SECRET` (sensible), `MONGODB_DB=outbreak`, `VITE_RANKING_URL=/api`. **Falta `MONGODB_URI`** (copiar `MONGO_URI` de memo/.env; Atlas debe permitir las IPs de Vercel).
