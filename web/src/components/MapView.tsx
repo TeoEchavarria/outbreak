@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { BASE_COLOR, BORDERS_D, CENTER, SHAPES } from '../game/geo';
+import { BASE_COLOR, BORDERS_D, CENTER, MARKER_IDX, SHAPES } from '../game/geo';
 import { AIR_HUBS, PORT_HUBS } from '../game/traffic';
 import { VB, VIEW, clampView, fit, zoomAt } from '../game/view';
 import { WORLD as W } from '../game/world';
@@ -100,12 +100,13 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
   };
 
   const k = cam.k;
+  const mr = 4.2 / (k * fit().s);
   const tf = `translate(${cam.tx} ${cam.ty}) scale(${cam.k})`;
   const vb = `${VB.x} ${VB.y} ${VB.w} ${VB.h}`;
 
   return (
     <div ref={wrap} className={`mapwrap ${tint ? 'tint' : ''} ${mode}`} onPointerDown={onDown} onPointerMove={onMove} onPointerLeave={() => setHover(null)} onClick={onClick}>
-      <svg className="map-svg" viewBox={vb} preserveAspectRatio="xMidYMid slice">
+      <svg className="map-svg" viewBox={vb} preserveAspectRatio="xMidYMid meet">
         <defs>
           <radialGradient id="bub" cx="35%" cy="30%"><stop offset="0" stopColor="#ffd3e6" /><stop offset="0.45" stopColor="#ff4f93" /><stop offset="1" stopColor="#b3004b" /></radialGradient>
         </defs>
@@ -117,6 +118,12 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
             ))}
           </g>
           <path d={BORDERS_D} className="borders" />
+          <g className="markers">
+            {MARKER_IDX.map((i) => (
+              <circle key={'m' + i} cx={CENTER[i][0]} cy={CENTER[i][1]} r={mr * (hover === i || selected === i ? 1.5 : 1)} data-i={i}
+                fill={fill(i)} className={`cty mk ${hover === i ? 'hov' : ''}`} />
+            ))}
+          </g>
           {playing && game && SHAPES.map((sh) => (sh.idx >= 0 && game.countries[sh.idx].detected ? <path key={'d' + sh.key} d={sh.d} className="detected" /> : null))}
           {(hover !== null || selected !== null) && SHAPES.filter((sh) => sh.idx >= 0 && (sh.idx === hover || sh.idx === selected)).map((sh) => (
             <path key={'h' + sh.key} d={sh.d} className={sh.idx === selected ? 'selected' : 'hovered'} />
@@ -124,7 +131,7 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
         </g>
       </svg>
       {mode !== 'backdrop' && <TrafficLayer playing={playing} />}
-      <svg className="map-svg overlay" viewBox={vb} preserveAspectRatio="xMidYMid slice">
+      <svg className="map-svg overlay" viewBox={vb} preserveAspectRatio="xMidYMid meet">
         <g transform={tf}>
           {AIR_HUBS.map((i) => <Hub key={'a' + i} i={i} kind="air" k={k} closed={playing && !!game?.countries[i].airClosed} />)}
           {PORT_HUBS.map((i) => <Hub key={'p' + i} i={i} kind="sea" k={k} closed={playing && !!game?.countries[i].seaClosed} />)}
@@ -159,10 +166,10 @@ function MapView({ mode, allowed, onPick, tint }: MapProps) {
 
 const Hub = memo(function Hub({ i, kind, k, closed }: { i: number; kind: 'air' | 'sea'; k: number; closed: boolean }) {
   const [x, y] = CENTER[i];
-  const off = kind === 'air' ? [-3, -3] : [4, 3];
+  const off = kind === 'air' ? [-2.5, -2.5] : [3.2, 2.5];
   return (
-    <g transform={`translate(${x + off[0] / k} ${y + off[1] / k}) scale(${1 / k})`} className={`hub ${closed ? 'closed' : ''}`}>
-      <rect x="-4.5" y="-4.5" width="9" height="9" rx="1.6" />
+    <g transform={`translate(${x + off[0] / k} ${y + off[1] / k}) scale(${0.8 / k})`} className={`hub ${closed ? 'closed' : ''}`}>
+      <rect x="-3.6" y="-3.6" width="7.2" height="7.2" rx="1.3" />
       {kind === 'air'
         ? <path d="M0 -3.4 L0.7 -1 L3.6 0.6 L3.6 1.3 L0.7 0.6 L0.6 2.4 L1.6 3.2 L1.6 3.7 L0 3.3 L-1.6 3.7 L-1.6 3.2 L-0.6 2.4 L-0.7 0.6 L-3.6 1.3 L-3.6 0.6 L-0.7 -1 Z" className="ico" />
         : <g className="ico2"><circle cx="0" cy="-2.7" r="0.9" /><path d="M0 -1.8 V3 M-2 -0.6 H2 M-3 1 Q-2.4 3.2 0 3.2 Q2.4 3.2 3 1" /></g>}

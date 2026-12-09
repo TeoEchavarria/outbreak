@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { geoDistance, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
-import { BASE_COLOR, CENTER_LL } from '../game/geo';
+import { BASE_COLOR, CENTER_LL, MARKER_IDX } from '../game/geo';
 import { NO_DATA, countryColor, css, mix } from '../game/colors';
 import { DOTS_LL, GLOBE_FEATS, buildDotsStep, featureAt } from '../game/globe';
 import { AIR_HUBS, PORT_HUBS, TRAFFIC } from '../game/traffic';
@@ -104,14 +104,27 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       // paises
       ctx.lineWidth = 0.6; ctx.strokeStyle = 'rgba(255,255,255,0.45)';
       const hov = st.hover, sel = st.selected;
+      const colorOf = (idx: number) => {
+        let col = idx < 0 ? NO_DATA : BASE_COLOR[idx];
+        if (L.mode === 'pick' && idx >= 0) {
+          const ok = !L.allowed || L.allowed.includes(W.countries[idx].id);
+          col = ok ? mix(col, [255, 255, 255], hov === idx ? 0.35 : 0) : mix(col, [40, 50, 60], 0.55);
+        } else if (playing && st.game) col = countryColor(idx, st.game, st.layer);
+        return css(col);
+      };
       for (const g of GLOBE_FEATS) {
-        let col = g.idx < 0 ? NO_DATA : BASE_COLOR[g.idx];
-        if (L.mode === 'pick' && g.idx >= 0) {
-          const ok = !L.allowed || L.allowed.includes(W.countries[g.idx].id);
-          col = ok ? mix(col, [255, 255, 255], hov === g.idx ? 0.35 : 0) : mix(col, [40, 50, 60], 0.55);
-        } else if (playing && st.game) col = countryColor(g.idx, st.game, st.layer);
-        ctx.fillStyle = css(col);
+        ctx.fillStyle = colorOf(g.idx);
         ctx.beginPath(); path(g.f); ctx.fill(); ctx.stroke();
+      }
+      // islas diminutas y paises sin poligono: marcadores
+      const mr = Math.max(2.4, Math.min(5, R / 120));
+      for (const i of MARKER_IDX) {
+        const [lng, lat] = CENTER_LL[i];
+        if (!visible(lng, lat, 0.03)) continue;
+        const p = proj([lng, lat]);
+        if (!p) continue;
+        ctx.fillStyle = colorOf(i); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = hov === i || sel === i ? 2 : 1;
+        ctx.beginPath(); ctx.arc(p[0], p[1], mr * (hov === i || sel === i ? 1.5 : 1), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       // sombreado (luz arriba a la izquierda)
       const shade = ctx.createRadialGradient(cx - R * 0.4, cy - R * 0.45, R * 0.15, cx, cy, R * 1.02);
@@ -119,7 +132,7 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       ctx.fillStyle = shade; ctx.beginPath(); path({ type: 'Sphere' }); ctx.fill();
       // resaltado
       for (const idx of [hov, sel]) {
-        if (idx === null || idx === undefined) continue;
+        if (idx === null || idx === undefined || MARKER_IDX.includes(idx)) continue;
         const g = GLOBE_FEATS.find((q) => q.idx === idx);
         if (!g) continue;
         ctx.lineWidth = idx === sel ? 2.2 : 1.6; ctx.strokeStyle = '#fff';
@@ -147,7 +160,7 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
         }
       }
       // aeropuertos y puertos
-      const hs = Math.max(4.5, Math.min(8, R / 85));
+      const hs = Math.max(3.4, Math.min(6, R / 115));
       const hubs = (ids: number[], air: boolean) => {
         for (const i of ids) {
           const [lng, lat] = CENTER_LL[i];
@@ -230,6 +243,15 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
     const countryAtScreen = (x: number, y: number): number => {
       const ll = proj.invert?.([x, y]);
       if (!ll || !Number.isFinite(ll[0]) || geoDistance(cen, ll as [number, number]) > Math.PI / 2) return -1;
+      // marcadores (islas pequenas): se aciertan por cercania
+      let best = -1, bd = 10;
+      for (const i of MARKER_IDX) {
+        const [lg, lt] = CENTER_LL[i];
+        if (!visible(lg, lt, 0.03)) continue;
+        const p = proj([lg, lt]);
+        if (p && Math.hypot(p[0] - x, p[1] - y) < bd) { bd = Math.hypot(p[0] - x, p[1] - y); best = i; }
+      }
+      if (best >= 0) return best;
       const fi = featureAt(ll[0], ll[1]);
       return fi < 0 ? -1 : GLOBE_FEATS[fi].idx;
     };

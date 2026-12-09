@@ -9,6 +9,7 @@ import { useTr } from '../useTr';
 import { Evolution } from './Evolution';
 import MapStage, { ViewToggle } from './MapStage';
 import { TraitChips } from './TraitChips';
+import Legend from './Legend';
 import { UPGRADE_BY_ID } from '../game/upgrades';
 import type { GameState, NewsItem } from '../game/types';
 
@@ -120,9 +121,11 @@ export default function GameScreen() {
         <div className="layerbtn">
           <button className={layer === 'infection' ? 'on' : ''} onClick={() => setLayer('infection')}>{tr('hud.layer.infection')}</button>
           <button className={layer === 'response' ? 'on' : ''} onClick={() => setLayer('response')}>{tr('hud.layer.response')}</button>
+          <button className={layer === 'wealth' ? 'on' : ''} onClick={() => setLayer('wealth')}>{tr('hud.layer.wealth')}</button>
           <ViewToggle />
         </div>
         {cIdx !== null && <CountryCard idx={cIdx} g={g} />}
+        <Legend />
 
         <div className="bl">
           <div className="cyanbox stat"><span>🧬 {tr('hud.dna')}</span><b>{g.points}</b></div>

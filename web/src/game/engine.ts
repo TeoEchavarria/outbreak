@@ -10,7 +10,7 @@ export const DIFFICULTY: Record<Difficulty, { cure: number; detect: number; meas
   brutal: { cure: 1.3, detect: 0.75, measures: 1.3, points: 0, score: 1.6 },
 };
 
-const CURE_BASE_DAYS = 215;
+const CURE_BASE_DAYS = 195;
 const LETH_SCALE = 0.55; // ritmo de las muertes
 const BETA_SCALE = 0.33; // ritmo general del contagio (ajustado para ~15 min por partida a 1x) // dias para completar la cura con todo el mundo alerta (normal)
 const AWARE_START = 0.04; // fraccion de capacidad cientifica alertada que inicia la investigacion

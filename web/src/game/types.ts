@@ -15,6 +15,7 @@ export interface CountryData {
   sub: string;
   flag: string;
   landlocked: boolean;
+  marker?: boolean; // pais demasiado pequeno para el mapa: se juega como marcador
   hc: number; // capacidad sanitaria 0-100
   temp: number; // 0 frio .. 100 calido
   urban: number;

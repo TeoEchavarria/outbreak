@@ -76,3 +76,11 @@ export const CHANNEL_HINT: Record<string, { es: string; en: string }> = {
   coldRes: { es: 'fríos', en: 'cold countries' },
   aridRes: { es: 'áridos', en: 'arid countries' },
 };
+
+/** Colores base del mapa segun el clima del pais (la leyenda los explica). */
+export const CLIMATE_RGB: Record<ClimateKind, [number, number, number]> = {
+  humid: [40, 112, 58],
+  temperate: [126, 164, 74],
+  arid: [210, 186, 128],
+  cold: [138, 158, 170],
+};

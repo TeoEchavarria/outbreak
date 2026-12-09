@@ -4,9 +4,9 @@ import { MAP_H, MAP_W } from './geo';
 export const VIEW = { k: 1, tx: 0, ty: 0, w: 1, h: 1 };
 export const VB = { x: 0, y: 0, w: MAP_W, h: MAP_H };
 
-/** Ajuste "cover": el mapa llena la pantalla (se puede arrastrar para ver el resto). */
+/** Ajuste "contain": todo el mapa visible al inicio; con zoom se puede arrastrar. */
 export function fit(): { s: number; ox: number; oy: number } {
-  const s = Math.max(VIEW.w / VB.w, VIEW.h / VB.h);
+  const s = Math.min(VIEW.w / VB.w, VIEW.h / VB.h);
   return { s, ox: (VIEW.w - VB.w * s) / 2 - VB.x * s, oy: (VIEW.h - VB.h * s) / 2 - VB.y * s };
 }
 /** Coordenadas del mapa -> pixeles de pantalla (aplicando zoom). */
@@ -17,10 +17,11 @@ export function toScreen(x: number, y: number): [number, number] {
 export function clampView() {
   const { s, ox, oy } = fit();
   const k = VIEW.k;
-  const hiX = -ox / s, loX = (VIEW.w - ox) / s - k * VB.w;
-  const hiY = -oy / s, loY = (VIEW.h - oy) / s - k * VB.h;
-  VIEW.tx = Math.min(hiX, Math.max(Math.min(loX, hiX), VIEW.tx));
-  VIEW.ty = Math.min(hiY, Math.max(Math.min(loY, hiY), VIEW.ty));
+  // si el mapa cabe en esa direccion se centra; si no, no deja ver fuera de sus bordes
+  if (k * VB.w * s <= VIEW.w + 0.5) VIEW.tx = 0;
+  else VIEW.tx = Math.min(-ox / s, Math.max((VIEW.w - ox) / s - k * VB.w, VIEW.tx));
+  if (k * VB.h * s <= VIEW.h + 0.5) VIEW.ty = 0;
+  else VIEW.ty = Math.min(-oy / s, Math.max((VIEW.h - oy) / s - k * VB.h, VIEW.ty));
 }
 /** Zoom alrededor de un punto de pantalla. */
 export function zoomAt(px: number, py: number, k2: number) {

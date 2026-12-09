@@ -157,7 +157,12 @@ h1, h2, h3, p { margin: 0; }
 .ctry .row { display: flex; justify-content: space-between; gap: 8px; }
 .ctry .tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: 700; margin: 2px 4px 0 0; }
 .tag.ok { background: #1c6b3a; } .tag.bad { background: #b0122c; } .tag.warn { background: #b07a12; }
-.legend { position: absolute; right: 14px; top: 300px; padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+.legend { position: absolute; right: 14px; bottom: 128px; width: 168px; padding: 8px 10px; font-size: 11.5px; display: flex; flex-direction: column; gap: 4px; background: rgba(4, 28, 46, 0.62); border: 1px solid rgba(54, 180, 214, 0.35); border-radius: 6px; opacity: 0.92; pointer-events: auto; }
+.legend .lg-title { font-weight: 700; letter-spacing: 0.4px; opacity: 0.85; }
+.legend .lg-row { display: flex; align-items: center; gap: 7px; }
+.legend .lg-row i { display: inline-block; width: 18px; height: 9px; border-radius: 2px; border: 1px solid rgba(255, 255, 255, 0.35); }
+.legend .lg-row i.inf { background: linear-gradient(90deg, #d6182c, #3a0814); }
+.legend .lg-note { opacity: 0.7; font-size: 10.5px; line-height: 1.3; margin-top: 2px; }
 .legend .sw { display: inline-block; width: 22px; height: 8px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
 .layerbtn { position: absolute; right: 14px; top: 236px; display: flex; flex-direction: column; gap: 4px; }
 .layerbtn button { font-size: 12px; padding: 6px 10px; border-radius: 3px; border: 1px solid #fff; background: rgba(8, 28, 48, 0.82); color: #fff; font-weight: 700; }
@@ -247,3 +252,6 @@ h1, h2, h3, p { margin: 0; }
 .mapwrap.globe.pick { cursor: pointer; }
 .globe-canvas { position: absolute; inset: 0; }
 .layerbtn button { white-space: nowrap; }
+
+.cty.mk { stroke: rgba(255, 255, 255, 0.95); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.cty.mk:hover { stroke-width: 2; }

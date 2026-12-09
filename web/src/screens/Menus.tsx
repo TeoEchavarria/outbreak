@@ -8,6 +8,7 @@ import { useTr } from '../useTr';
 import MapStage, { ViewToggle } from '../components/MapStage';
 import ConfirmStart from '../components/ConfirmStart';
 import { TraitChips } from '../components/TraitChips';
+import Legend from '../components/Legend';
 import { useState } from 'react';
 
 const DEFAULT_NAME = '';
@@ -222,6 +223,7 @@ export function PickScreen() {
           <b style={{ fontSize: 'clamp(16px,3vh,24px)' }}>{tr('pick.title')}</b>
           <span style={{ fontSize: 13, opacity: 0.85 }}>{allowed ? tr('level.startOnly', { list: allowed.map((id) => W.countries[W.index.get(id)!][lang === 'es' ? 'es' : 'name']).join(', ') }) : tr('pick.hint')}</span>
         </div>
+        <Legend />
         {c && (
           <div className="cyanbox ctry" style={{ top: 'auto', bottom: 14, left: '50%', transform: 'translateX(-50%)', textAlign: 'center' }}>
             <h3>{c.flag} {lang === 'es' ? c.es : c.name}</h3>

@@ -9,10 +9,13 @@ export const INFECTED: RGB = [214, 24, 44];
 export const DEAD: RGB = [58, 8, 20];
 export const SHIELD: RGB = [70, 150, 255];
 export const NO_DATA: RGB = [110, 120, 118];
+export type Layer = 'infection' | 'response' | 'wealth';
+export const WEALTH_RGB: Record<'rich' | 'mid' | 'poor', RGB> = { rich: [236, 196, 72], mid: [168, 158, 112], poor: [170, 84, 62] };
 
 /** Color de un pais en partida (infeccion o capa de respuesta). */
-export function countryColor(idx: number, game: GameState, layer: 'infection' | 'response'): RGB {
+export function countryColor(idx: number, game: GameState, layer: Layer): RGB {
   if (idx < 0) return NO_DATA;
+  if (layer === 'wealth') return WEALTH_RGB[W.traits[idx].wealth];
   const base = BASE_COLOR[idx];
   const c = game.countries[idx];
   if (layer === 'response') return mix(mix(base, [50, 60, 70], 0.55), SHIELD, c.measures * 0.9);

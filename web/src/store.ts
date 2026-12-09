@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Layer } from './game/colors';
 import { buy, collectBubble, newGame, step, type NewGameOptions } from './game/engine';
 import { LEVELS, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
@@ -53,7 +54,7 @@ interface Store {
   selected: number | null;
   hover: number | null;
   setHover: (i: number | null) => void;
-  layer: 'infection' | 'response';
+  layer: Layer;
   upgradesOpen: boolean;
   newsOpen: boolean;
   setup: PendingSetup | null;
@@ -72,7 +73,7 @@ interface Store {
   buyUpgrade: (id: string) => void;
   collect: (id: number) => void;
   select: (i: number | null) => void;
-  setLayer: (l: 'infection' | 'response') => void;
+  setLayer: (l: Layer) => void;
   toggleUpgrades: (open?: boolean) => void;
   toggleNews: (open?: boolean) => void;
   quitToMenu: () => void;

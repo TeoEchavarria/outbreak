@@ -27,6 +27,7 @@ npx vitest run       # engine tests
 | **Airports, seaports, borders** | ✈ / ⚓ icons. Each country only has routes to a few partners (Africa mostly links to Africa, Europe and the Middle East). Countries **close and later reopen** airports, ports and borders as the crisis evolves. **Planes and ships animate on the map and on a rotating globe: white = healthy, red = infected.** |
 | **Plague types** | Virus, Bacteria, Fungus, Parasite + **special types** (see below). |
 | **Difficulty** | Casual / Normal / Brutal. |
+| **Map colors** | The base color shows each country's **climate** (hot-humid, temperate, arid, cold); extra layers show infection, health measures and wealth. A subtle legend explains it. All 199 countries are playable, including tiny islands (drawn as markers). |
 | **Country traits** | Every country has a personality: rich/poor, cold/temperate/humid/arid, sociable/reserved, rural/urban. Genes work differently in each. |
 | **Campaign** | 13 levels with objectives (infect N countries, % infected, % dead, extinction) and 3 stars. Everything is unlocked. |
 
