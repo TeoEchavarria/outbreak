@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CENTER } from '../game/geo';
-import { TRAFFIC, type Vehicle } from '../game/traffic';
+import { TRAFFIC, TRAIL_LIFE, type Vehicle } from '../game/traffic';
 import { VIEW, toScreen } from '../game/view';
 import { useStore } from '../store';
 
@@ -65,6 +65,15 @@ export default function TrafficLayer({ playing }: { playing: boolean }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, VIEW.w, VIEW.h);
 
+      // estelas de aviones infectados A->B (fade 2.5 s, max 15)
+      for (const tr of TRAFFIC.trails) {
+        const a = 1 - tr.age / TRAIL_LIFE;
+        ctx.strokeStyle = `rgba(255,60,80,${0.55 * a})`; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) { const q = arcPoint({ kind: 'air', from: tr.from, to: tr.to }, i / 24); const [sx, sy] = toScreen(q.x, q.y); if (i) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy); }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
       // vehiculos
       for (const v of TRAFFIC.vehicles) {
         if (v.kind === 'land') continue;

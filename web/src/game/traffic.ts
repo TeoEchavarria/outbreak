@@ -17,6 +17,8 @@ export interface Vehicle {
   px: number; py: number; // ultima posicion (mapa)
   ang: number;
 }
+export interface Trail { from: number; to: number; age: number }
+export const TRAIL_MAX = 15, TRAIL_LIFE = 2.5; // estelas A->B de aviones infectados (fade en segundos reales)
 export interface Burst { x: number; y: number; c: number; age: number; kind: Vehicle['kind'] }
 
 const N = W.n;
@@ -66,6 +68,7 @@ export function arcPoint(v: { kind: Vehicle['kind']; from: number; to: number },
 export class Traffic {
   vehicles: Vehicle[] = [];
   bursts: Burst[] = [];
+  trails: Trail[] = [];
   private lastRoute = 0;
   private lastCure = 0;
   private accAir = 0;
@@ -73,7 +76,7 @@ export class Traffic {
   private id = 1;
   private rnd = { seed: 12345 };
 
-  reset() { this.vehicles = []; this.bursts = []; this.lastRoute = 0; this.lastCure = 0; }
+  reset() { this.vehicles = []; this.bursts = []; this.trails = []; this.lastRoute = 0; this.lastCure = 0; }
 
   private make(kind: Vehicle['kind'], from: number, to: number, infected: boolean, real: boolean): Vehicle {
     const [x0, y0] = CENTER[from], [x1, y1] = CENTER[to];
@@ -88,6 +91,8 @@ export class Traffic {
     // rafagas de explosion avanzan en tiempo real
     for (const b of this.bursts) b.age += dt;
     this.bursts = this.bursts.filter((b) => b.age < 1.1);
+    for (const tr of this.trails) tr.age += dt;
+    this.trails = this.trails.filter((tr) => tr.age < TRAIL_LIFE);
     if (eff === 0) return;
     const r = this.rnd;
     // contagios reales del motor -> vehiculos infectados
@@ -96,6 +101,7 @@ export class Traffic {
         if (rt.id <= this.lastRoute) continue;
         this.lastRoute = rt.id;
         this.vehicles.push(this.make(rt.kind, rt.from, rt.to, true, true));
+        if (rt.kind === 'air' && rt.from >= 0) { this.trails.push({ from: rt.from, to: rt.to, age: 0 }); if (this.trails.length > TRAIL_MAX) this.trails.shift(); }
       }
     }
     if (g) {

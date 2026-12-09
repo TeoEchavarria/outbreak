@@ -1,6 +1,6 @@
 import { chance, next, pick } from './rng';
 import { ABILITIES } from './abilities';
-import { C_MAX, dnaFlow, dnaShape, dnaT0, JUMP_RECOVERY, jumpFactor, LMIN_DEFAULT, terminalPressure, intensity, progressX, stepCost } from './balance';
+import { MUT_COOLDOWN, MUT_FIRST_DAY, MUT_WINDOW, involveCost, mutProbability, SPREAD, spreadGate, C_MAX, dnaFlow, dnaShape, dnaT0, JUMP_RECOVERY, jumpFactor, LMIN_DEFAULT, terminalPressure, intensity, progressX, stepCost } from './balance';
 import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { scoreOf } from './score';
@@ -272,6 +272,45 @@ export function canDevolve(g: GameState, id: string): boolean {
   return !g.upgrades.some((x) => UPGRADE_BY_ID.get(x)?.requires.includes(id));
 }
 export const DEVOLVE_REFUND = 0.75;
+
+/** Involucion de un sintoma mutado gratis: sin reembolso, cuesta ADN creciente y no vuelve a mutar en un tiempo. */
+export function canInvolve(g: GameState, id: string): boolean {
+  if (g.status !== 'playing' || !g.mutated?.[id] || !g.upgrades.includes(id)) return false;
+  return !g.upgrades.some((x) => UPGRADE_BY_ID.get(x)?.requires.includes(id)) && g.points >= involveCost(g.involutions ?? 0);
+}
+export function involve(g: GameState, id: string): boolean {
+  if (!canInvolve(g, id)) return false;
+  g.points -= involveCost(g.involutions ?? 0);
+  g.involutions = (g.involutions ?? 0) + 1;
+  const m = { ...g.mutated }; delete m[id]; g.mutated = m;
+  g.mutCool = { ...(g.mutCool ?? {}), [id]: g.tick + MUT_COOLDOWN };
+  g.upgrades = g.upgrades.filter((x) => x !== id);
+  g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
+  return true;
+}
+
+/** Mutacion espontanea de un sintoma (tirada por ventana). Devuelve el id mutado o null. */
+export function mutateSymptom(g: GameState): string | null {
+  if (g.tick < MUT_FIRST_DAY || g.tick % MUT_WINDOW !== 0) return null;
+  const frac = (g.totals.i + g.totals.d) / Math.max(1, g.totals.s + g.totals.i + g.totals.d);
+  if (frac < 0.003) return null; // no muta mientras el brote es diminuto (evita extincion/alarma prematura)
+  const all = UPGRADES.filter((x) => x.cat === 'symptom' && !x.only);
+  const active = all.filter((x) => g.upgrades.includes(x.id)).length;
+  const mGen = (g.upgrades.includes('mutation') ? 1 : 0) + (g.upgrades.includes('fastmut') ? 1 : 0);
+  if (!chance(g, mutProbability(mGen, active, all.length))) return null;
+  const early = Math.min(1, frac / 0.3); // los sintomas letales casi no mutan hasta que el brote esta extendido
+  const pool = all.filter((x) => !g.upgrades.includes(x.id) && !excludedBy(g, x.id) && missingRequirements(g, x.id).length === 0 && (g.mutCool?.[x.id] ?? 0) <= g.tick && inheritAllowed(g.pathogen, x.id, false));
+  if (!pool.length) return null;
+  // al principio los sintomas muy letales pesan menos (evita partidas injustas)
+  const w = pool.map((x) => 1 / (1 + (1 - early) * (3000 * (x.fx.lethality ?? 0) + 1.5 * (x.fx.severity ?? 0))));
+  let r = next(g) * w.reduce((a, b) => a + b, 0), up = pool[0];
+  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) { up = pool[i]; break; } }
+  g.upgrades.push(up.id);
+  g.mutated = { ...(g.mutated ?? {}), [up.id]: g.tick };
+  g.stats = computeStats(g.upgrades, g.baseFx, g.pathogen);
+  log(g, 'symMut', { u: up.id });
+  return up.id;
+}
 export function devolve(g: GameState, id: string): boolean {
   if (!canDevolve(g, id)) return false;
   g.points += Math.round(g.spent![id] * (DEVOLVE_REFUND + g.stats.refundBonus));
@@ -445,7 +484,7 @@ export function step(g: GameState, W: World): void {
     const open = 1 - 0.55 * A.measures; // el miedo y los controles reducen los viajes aunque no haya cierre
     // aire
     if (!A.airClosed || sp.ignoreAirClosed || leak()) {
-      const T = f * W.paxDay[a] * 0.03 * v.air * travel * open * rm.global.air * rm.global.clean * jumpFactor('air', J[a + 'a'] ?? 0);
+      const T = spreadGate('air', f) * SPREAD.air.lmax * W.paxDay[a] * 0.03 * v.air * travel * open * rm.global.air * rm.global.clean * jumpFactor('air', J[a + 'a'] ?? 0);
       if (T > 0) {
         const R = W.airOut[a];
         for (let k = 0; k < R.to.length; k++) {
@@ -458,7 +497,7 @@ export function step(g: GameState, W: World): void {
     }
     // mar
     if ((!A.seaClosed || leak()) && W.seaDay[a] > 0) {
-      const T = f * W.seaDay[a] * 0.012 * v.sea * travel * open * rm.global.sea * rm.global.clean * jumpFactor('sea', J[a + 's'] ?? 0);
+      const T = spreadGate('sea', f) * SPREAD.sea.lmax * W.seaDay[a] * 0.012 * v.sea * travel * open * rm.global.sea * rm.global.clean * jumpFactor('sea', J[a + 's'] ?? 0);
       const R = W.seaOut[a];
       for (let k = 0; k < R.to.length; k++) {
         const b = R.to[k], B = cs[b];
@@ -473,7 +512,7 @@ export function step(g: GameState, W: World): void {
         const B = cs[b];
         if (B.i >= 0.5 || B.d >= 0.5 || B.s < 1) continue;
         if (B.landClosed && !leak()) continue;
-        if (chance(g, 1 - Math.exp(-f * 3.2 * v.land * travel * open * rm.global.clean * jumpFactor('land', J[a + 'l'] ?? 0)))) seeded.push({ to: b, from: a, kind: 'land' });
+        if (chance(g, 1 - Math.exp(-spreadGate('land', f) * SPREAD.land.lmax * v.land * travel * open * rm.global.clean * jumpFactor('land', J[a + 'l'] ?? 0)))) seeded.push({ to: b, from: a, kind: 'land' });
       }
     }
   }
@@ -595,6 +634,8 @@ export function step(g: GameState, W: World): void {
     } else if (b.kind === 'cure') g.cure.progress = Math.min(100, g.cure.progress + 1.5); // la cura llego a un pais infectado y nadie la freno
   }
   g.bubbles = liveBubbles;
+
+  mutateSymptom(g);
 
   // --- hipermutacion ---
   if (g.upgrades.includes('mutation') && chance(g, 0.02 + g.stats.mutRate)) {

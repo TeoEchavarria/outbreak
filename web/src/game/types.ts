@@ -161,6 +161,9 @@ export interface GameState {
   abil?: Record<string, number>; // dia en que cada habilidad vuelve a estar lista
   structs?: number[]; // paises con colonia/guarida
   boost?: Record<number, number>; // paises con alineacion cristalina hasta el dia
+  mutated?: Record<string, number>; // sintomas mutados gratis (id -> dia)
+  involutions?: number; // involuciones forzadas (encarecen la siguiente)
+  mutCool?: Record<string, number>; // sintomas involucionados: no vuelven a mutar hasta este dia
   spent?: Record<string, number>; // ADN pagado por cada gen (para devolverlo)
   paid?: number; // genes comprados (sube el coste de los siguientes)
   evs?: import('./worldEvents').ActiveEvent[]; // eventos del mundo y tarjetas activas

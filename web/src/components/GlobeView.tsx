@@ -3,7 +3,7 @@ import { geoDistance, geoInterpolate, geoOrthographic, geoPath, geoRotation } fr
 import { BASE_COLOR, CENTER_LL, MARKER_IDX } from '../game/geo';
 import { LOCKED, NO_DATA, countryColor, css, mix } from '../game/colors';
 import { GLOBE_FEATS, buildDotsStep, featureAt } from '../game/globe';
-import { AIR_HUBS, PORT_HUBS, TRAFFIC } from '../game/traffic';
+import { AIR_HUBS, PORT_HUBS, TRAFFIC, TRAIL_LIFE } from '../game/traffic';
 import { WORLD as W } from '../game/world';
 import { useStore } from '../store';
 import type { MapProps } from './MapView';
@@ -165,6 +165,19 @@ export default function GlobeView({ mode, allowed, onPick, tint }: MapProps) {
       hubs(AIR_HUBS, true); hubs(PORT_HUBS, false);
       // trafico: grandes circulos con elevacion
       const lift = (p: [number, number], hgt: number): [number, number] => [cx + (p[0] - cx) * (1 + hgt), cy + (p[1] - cy) * (1 + hgt)];
+      for (const tr of TRAFFIC.trails) {
+        const interp = geoInterpolate(CENTER_LL[tr.from], CENTER_LL[tr.to]);
+        ctx.strokeStyle = `rgba(255,60,80,${0.55 * (1 - tr.age / TRAIL_LIFE)})`; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+        let pen = false; ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24, ll = interp(t);
+          const p = visible(ll[0], ll[1], 0.05) ? proj(ll) : null;
+          if (!p) { pen = false; continue; }
+          const q = lift(p, 0.07 * Math.sin(Math.PI * t));
+          if (pen) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); pen = true; }
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      }
       for (const v of TRAFFIC.vehicles) {
         if (v.kind === 'land') continue;
         const interp = geoInterpolate(CENTER_LL[v.from], CENTER_LL[v.to]);

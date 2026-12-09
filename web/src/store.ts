@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
-import { buy, castAbility, castIntel, castPulse, chooseCard, collectBubble, devolve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
+import { buy, castAbility, castIntel, castPulse, chooseCard, collectBubble, devolve, involve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
 import { beginRun, submitRun } from './ranking';
 import { levelById, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
@@ -81,6 +81,7 @@ interface Store {
   setSpeed: (n: number) => void;
   buyUpgrade: (id: string) => void;
   devolveUpgrade: (id: string) => void;
+  involveUpgrade: (id: string) => void;
   collect: (id: number) => void;
   pickCard: (i: number) => void;
   pulse: (kind: 'surge' | 'latent') => void;
@@ -180,6 +181,11 @@ export const useStore = create<Store>((set, get) => ({
   devolveUpgrade: (id) => {
     const { game } = get();
     if (game && devolve(game, id)) { if (!game.sandbox) write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
+  },
+
+  involveUpgrade: (id) => {
+    const { game } = get();
+    if (game && involve(game, id)) { if (!game.sandbox) write(SAVE_KEY, game); set((s) => ({ version: s.version + 1 })); }
   },
 
   intel: () => {

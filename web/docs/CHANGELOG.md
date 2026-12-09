@@ -1,4 +1,10 @@
 # CHANGELOG (memoria por paso)
+## 2026-12-09 (sigmoide, mutación de síntomas, estelas)
+- Propagación entre países: λ = λmax·gate(θ; k, θ0)·e^(−γ·n)·(1−B); gate sigmoide normalizado. θ0: tierra .15, mar .30, aire .45; k 14/12/12; λmax tierra 2.2 (antes 3.2·f lineal). γ por salto: aire .10 / mar .08 / tierra .05. Causa del avance rápido: probabilidad lineal en f sin umbral + decaimiento débil.
+- Mutación espontánea de síntomas: p = 0.045·(1+1.2·M_gen)·(1−activos/total), una tirada cada 10 días y con ≥0.3 % infectado; letales/visibles pesan menos con el brote pequeño. Gratis (sin reembolso); involucionar cuesta ⌈3·1.5ⁿ⌉ ADN y bloquea la re-mutación 60 días. La ficha muestra perfil y Δτ/Δμ/Δν.
+- Estelas de aviones infectados A→B (máx. 15, fade 2.5 s) en mapa plano y globo.
+- Bots (sim_pace, no adaptativos): normal ~20 min, 8/12 victorias; más extinciones porque el bot no involuciona un síntoma letal mutado.
+
 ## 2026-12-09
 - Plan aprobado (ver ~/.claude/plans). Añadidos `game/balance.ts` (techo C_MAX=70, R_MAX=0.9, I(x) gaussiana mu=.5 sigma=.17, stepCost r=1.28) y cambios en `engine.ts`: ingreso pasivo acotado × intensidad, burbujas × intensidad (×0.2 si saldo ≥ techo), `costOf` escalonado por familia.
 - Pendiente: arreglar 2 tests que ponían puntos ≥ techo; calibrar duración 17–20 min a 1×.

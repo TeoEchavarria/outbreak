@@ -2,7 +2,8 @@ import { diagnose } from '../game/diagnosis';
 import { inheritAllowed } from '../game/modes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Fit from './Fit';
-import { DEVOLVE_REFUND, canBuy, canDevolve, costOf, excludedBy, missingRequirements, visibility } from '../game/engine';
+import { involveCost } from '../game/balance';
+import { DEVOLVE_REFUND, canBuy, canDevolve, canInvolve, costOf, excludedBy, missingRequirements, visibility } from '../game/engine';
 import { PATHOGENS, type PathogenType } from '../game/levels';
 import type { Effects, GameState, UpgradeCat } from '../game/types';
 import { BASE_STATS, UPGRADES, UPGRADE_BY_ID } from '../game/upgrades';
@@ -145,6 +146,7 @@ export function Evolution({ g }: { g: GameState }) {
   const toggle = useStore((s) => s.toggleUpgrades);
   const buyUpgrade = useStore((s) => s.buyUpgrade);
   const devolveUpgrade = useStore((s) => s.devolveUpgrade);
+  const involveUpgrade = useStore((s) => s.involveUpgrade);
   const areaRef = useRef<HTMLDivElement>(null);
 
   const [tab, setTab] = useState<Tab>('transmission');
@@ -270,6 +272,11 @@ export function Evolution({ g }: { g: GameState }) {
               <>
                 <h3>{up.name[lang]}</h3>
                 <p>{up.desc[lang]}</p>
+                {up.cat === 'symptom' && (() => {
+                  const dt = up.fx.infectivity ?? 0, dm = up.fx.lethality ?? 0, dn = up.fx.severity ?? 0;
+                  const prof = dm >= 0.004 ? 'lethal' : dt > 0 && dn <= 1 ? 'stealth' : dt > 0 && dn > 1 ? 'loud' : 'mixed';
+                  return <div className="need" style={{ opacity: 0.9 }}>{g.mutated?.[up.id] ? '✦ ' : ''}<b>{tr('up.prof.' + prof)}</b> · Δτ {+(dt * 1000).toFixed(1)} · Δμ {+(dm * 1000).toFixed(1)} · Δν {+dn.toFixed(1)}</div>;
+                })()}
                 <div className="fx">
                   {Object.entries(up.fx).map(([k, v]) => {
                     const [lab, mul] = FX_LABEL[k as keyof Effects];
@@ -299,7 +306,9 @@ export function Evolution({ g }: { g: GameState }) {
                 {g.upgrades.includes(up.id) ? (
                   <>
                     <p style={{ color: '#8dffa8', fontWeight: 700 }}>✔ {tr('up.owned')}</p>
-                    {canDevolve(g, up.id)
+                    {g.mutated?.[up.id]
+                      ? <button className="silver buy" disabled={!canInvolve(g, up.id)} title={tr('up.mutated')} onClick={() => involveUpgrade(up.id)}>↩ {tr('up.involve')} (−{involveCost(g.involutions ?? 0)} 🧬)</button>
+                      : canDevolve(g, up.id)
                       ? <button className="silver buy" onClick={() => devolveUpgrade(up.id)}>↩ {tr('up.devolve')} (+{Math.round((g.spent?.[up.id] ?? 0) * (DEVOLVE_REFUND + g.stats.refundBonus))} 🧬)</button>
                       : g.spent?.[up.id] !== undefined && <div className="need">{tr('up.devolveNote')}</div>}
                   </>

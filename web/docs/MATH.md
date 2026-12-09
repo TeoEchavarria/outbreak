@@ -23,3 +23,10 @@ Habilidades: $\mathcal A_m=\mathcal H_m\cup\mathcal B_{comp,m}$, $|\mathcal B_{c
 
 ## Campaña infinita y puntaje
 $Z_k=1+0.35(k-1)+0.08(k-1)^{1.25}$, $|\Omega_k|\approx64\,e^{-0.28(k-1)}$. Puntaje $=\text{Base}\cdot\text{Dif}\cdot\text{Cap}\cdot\text{Par}\cdot\text{Margen}\cdot\text{Efic}$ (ver SPEC.md).
+
+## Propagación sigmoide entre países
+λ_{i→j,m} = λmax,m · g_m(θ_i) · e^(−γ_m·n_e) · (1 − B_j,m), con g_m(θ) = (σ(k(θ−θ0)) − σ(−kθ0)) / (σ(k(1−θ0)) − σ(−kθ0)), θ_i = I_i/N_i.
+θ0: tierra 0.15, mar 0.30, aire 0.45. Probabilidad por tick = 1 − e^(−λ). Código: `SPREAD`, `spreadGate` en `balance.ts`.
+
+## Mutación espontánea de síntomas
+p_mut = p_base (1 + κ M_gen)(1 − |activos|/|total|), p_base 0.045 por ventana de 10 días, κ 1.2; coste de involución ⌈3·1.5ⁿ⌉.
