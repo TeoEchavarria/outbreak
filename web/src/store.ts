@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { Layer } from './game/colors';
 import { buy, castAbility, chooseCard, collectBubble, devolve, labApply, labBuyAll, newGame, step, type NewGameOptions } from './game/engine';
-import { LEVELS, stars, type PathogenType } from './game/levels';
+import { submitRun } from './ranking';
+import { levelById, stars, type PathogenType } from './game/levels';
 import type { Difficulty, GameState, Lang } from './game/types';
 import { WORLD as W } from './game/world';
 import * as audio from './game/audio';
@@ -214,11 +215,12 @@ function onFinish(g: GameState, set: (p: Partial<Store>) => void, get: () => Sto
   let earned = 0;
   const progress = { stars: { ...get().progress.stars } };
   if (g.status === 'won' && g.level) {
-    const lv = LEVELS.find((l) => l.id === g.level)!;
+    const lv = levelById(g.level)!;
     earned = stars(lv, g.tick);
     progress.stars[g.level] = Math.max(progress.stars[g.level] ?? 0, earned);
     write(PROG_KEY, progress);
   }
+  void submitRun({ name: g.name, score: g.score, stars: earned, won: g.status === 'won', level: g.level });
   set({ best, progress, newRecord: g.score > prevTop && g.score > 0, earnedStars: earned, speed: 0 });
 }
 

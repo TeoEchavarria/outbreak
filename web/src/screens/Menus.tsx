@@ -1,5 +1,7 @@
 import { DATA_SOURCE, WORLD as W } from '../game/world';
-import { LEVELS, PATHOGENS, SPECIAL_TYPES, STANDARD_TYPES, type Level, type PathogenType } from '../game/levels';
+import { getRanking, playerId, remote, type Metric, type Row } from '../ranking';
+import { FIRST_INFINITE_ID } from '../game/progressive';
+import { LEVELS, levelById, PATHOGENS, SPECIAL_TYPES, STANDARD_TYPES, type Level, type PathogenType } from '../game/levels';
 import type { Difficulty } from '../game/types';
 import { fmt } from '../i18n';
 import { loadSave, useStore } from '../store';
@@ -9,7 +11,7 @@ import MapStage, { ViewToggle } from '../components/MapStage';
 import ConfirmStart from '../components/ConfirmStart';
 import { TraitChips } from '../components/TraitChips';
 import Legend from '../components/Legend';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const DEFAULT_NAME = '';
 
@@ -105,7 +107,7 @@ const LEVEL_SCENE: Record<number, { e: string[]; bg: string }> = {
   13: { e: ['💎', '👽', '🛸'], bg: 'linear-gradient(135deg,#2a7a3a,#071a0c)' },
 };
 function LevelArt({ id, type }: { id: number; type: PathogenType }) {
-  const sc = LEVEL_SCENE[id];
+  const sc = LEVEL_SCENE[id] ?? { bg: `linear-gradient(135deg, hsl(${(id * 47) % 360} 55% 22%), hsl(${(id * 47 + 60) % 360} 60% 38%))`, e: ['🧬', '🌍', '🔬'] };
   return (
     <div className="lvl-scene" style={{ background: sc?.bg }}>
       <span className="ls-main">{sc?.e[0]}</span>
@@ -121,8 +123,11 @@ export function LevelsScreen() {
   const go = useStore((s) => s.go);
   const progress = useStore((s) => s.progress);
   const startSetup = useStore((s) => s.startSetup);
-  const [tab, setTab] = useState<'normal' | 'special'>('normal');
-  const list = LEVELS.filter((lv) => !!PATHOGENS[lv.type].special === (tab === 'special'));
+  const [tab, setTab] = useState<'normal' | 'special' | 'infinite'>('normal');
+  const [page, setPage] = useState(0);
+  const list = tab === 'infinite'
+    ? Array.from({ length: 8 }, (_, i) => levelById(FIRST_INFINITE_ID + page * 8 + i)!)
+    : LEVELS.filter((lv) => !!PATHOGENS[lv.type].special === (tab === 'special'));
   const es = lang === 'es';
   return (
     <Backdrop>
@@ -131,9 +136,10 @@ export function LevelsScreen() {
         <h1 className="title">{tr('level.title')}</h1>
         <div className="lvl-tabs">
           <button className={tab === 'normal' ? 'on' : ''} onClick={() => setTab('normal')}>{es ? 'Campaña normal' : 'Standard campaign'} <small>{LEVELS.filter((l) => !PATHOGENS[l.type].special).length}</small></button>
+          <button className={tab === 'infinite' ? 'on' : ''} onClick={() => setTab('infinite')}>∞ {es ? 'Campaña infinita' : 'Endless campaign'}</button>
           <button className={tab === 'special' ? 'on special' : 'special'} onClick={() => setTab('special')}>★ {es ? 'Modos especiales' : 'Special modes'} <small>{LEVELS.filter((l) => PATHOGENS[l.type].special).length}</small></button>
         </div>
-        <p className="lvl-sub">{tab === 'normal'
+        <p className="lvl-sub">{tab === 'infinite' ? (es ? 'Cada variante cierra más caminos ganadores: vigilancia, cura veloz y ADN escaso rotan. Lee las amenazas antes de elegir tu build.' : 'Each variant closes more winning paths: surveillance, fast cure and scarce DNA rotate. Read the threats before choosing your build.') : tab === 'normal'
           ? (es ? 'Virus, bacterias, hongos y parásitos: aprende las reglas del contagio.' : 'Viruses, bacteria, fungi and parasites: learn how contagion works.')
           : (es ? 'Plagas con reglas propias, genes exclusivos y habilidades activas.' : 'Plagues with their own rules, exclusive genes and active abilities.')}</p>
         <div className="grid-levels">
@@ -152,6 +158,10 @@ export function LevelsScreen() {
             );
           })}
         </div>
+        {tab === 'infinite' && <div style={{ display: 'flex', gap: 8, justifyContent: 'center', margin: '6px auto 0' }}>
+          <button className="silver small" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>◂</button>
+          <span style={{ alignSelf: 'center', fontWeight: 800 }}>{es ? 'Variantes' : 'Variants'} {page * 8 + 1}–{page * 8 + 8}</span>
+          <button className="silver small" onClick={() => setPage((p) => p + 1)}>▸</button></div>}
       </Screen>
     </Backdrop>
   );
@@ -217,7 +227,7 @@ export function NameScreen() {
   const setup = useStore((s) => s.setup);
   const updateSetup = useStore((s) => s.updateSetup);
   if (!setup) return null;
-  const lv = setup.level ? LEVELS.find((l) => l.id === setup.level) : null;
+  const lv = setup.level ? levelById(setup.level) : null;
   return (
     <Backdrop>
       <BackBtn onClick={() => go(lv ? 'levels' : 'difficulty')} />
@@ -253,7 +263,7 @@ export function PickScreen() {
   const pickStart = useStore((s) => s.pickStart);
   const hover = useStore((s) => s.hover);
   const [cand, setCand] = useState<string | null>(null);
-  const lv = setup?.level ? LEVELS.find((l) => l.id === setup.level) : null;
+  const lv = setup?.level ? levelById(setup.level) : null;
   const allowed = lv?.start ?? null;
   const c = hover !== null ? W.countries[hover] : null;
   const ok = c && (!allowed || allowed.includes(c.id));
@@ -309,12 +319,28 @@ export function ProgressScreen() {
   const best = useStore((s) => s.best);
   const total = Object.values(progress.stars).reduce((a, b) => a + b, 0);
   const cleared = Object.values(progress.stars).filter((x) => x > 0).length;
+  const [metric, setMetric] = useState<Metric>('stars');
+  const [rows, setRows] = useState<Row[]>([]);
+  const es = lang === 'es';
+  const myScore = best.reduce((a, b) => a + b.score, 0);
+  useEffect(() => {
+    let live = true;
+    void getRanking(metric, { id: playerId(), name: es ? 'Tú' : 'You', stars: total, score: myScore, worlds: cleared }).then((r) => { if (live) setRows(r); });
+    return () => { live = false; };
+  }, [metric, total, myScore, cleared, es]);
   return (
     <Backdrop>
       <BackBtn onClick={() => go('menu')} />
       <Screen>
         <h1 className="title">{tr('progress.title')}</h1>
         <div className="panel-text">
+          <div className="row-title">{es ? 'Ranking' : 'Leaderboard'} {remote() ? '🌐' : (es ? '(local)' : '(local)')}</div>
+          <div className="lvl-tabs">
+            {(['stars', 'score', 'worlds'] as Metric[]).map((m) => <button key={m} className={metric === m ? 'on' : ''} onClick={() => setMetric(m)}>{m === 'stars' ? (es ? 'Estrellas' : 'Stars') : m === 'score' ? (es ? 'Puntaje' : 'Score') : (es ? 'Mundos' : 'Worlds')}</button>)}
+          </div>
+          <div className="scores">
+            {rows.slice(0, 8).map((r) => <div key={r.id}><span>{r.rank}. {r.name}</span><b>{r.stars} ★ · {fmt(r.score, lang)} · {r.worlds}</b></div>)}
+          </div>
           <p>{tr('progress.levels')}: <b>{cleared}/{LEVELS.length}</b> · {tr('progress.stars')}: <b>{total}/{LEVELS.length * 3}</b> ★</p>
           <div className="row-title">{tr('menu.best')}</div>
           <div className="scores">

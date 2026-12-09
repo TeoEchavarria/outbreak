@@ -10,8 +10,8 @@
 - [x] Tarjetas de evento global (3 por evento, validateCard, en x=.22/.5/.78, pausa) + tests
 - [x] Banners de cura 25/50/75 (disparo único + re-armado si retrocede >3 pts); 100 % = pantalla de derrota
 - [x] Inteligencia del mundo: panel con 3 contadores (clic salta al país mayor del grupo). Pendiente: marcado visual de colapsados en el mapa
-- [ ] Campaña infinita progresiva (progressive.ts) + estrellas/puntaje
-- [ ] Ranking: cliente local + servidor opcional MongoDB (sin credenciales en repo)
+- [x] Campaña infinita progresiva (progressive.ts, pestaña ∞ con 8 variantes por página; sim_infinite: 12/12 → 0/12 al subir k). Estrellas = vs par (existente)
+- [x] Ranking: cliente local + server/ranking.mjs (MongoDB, MONGODB_URI solo por entorno; VITE_RANKING_URL activa el modo remoto). Pendiente: desplegar servidor (decisión del usuario)
 ## Visual / UX
 - [x] Contagio/muerte por relleno de país + fronteras siempre visibles (mapa y globo) — verificado con capturas
 - [x] Países bloqueados en gris (LOCKED) en mapa y globo
@@ -19,3 +19,11 @@
 - [x] Burbujas: anillo mayor con contraste por capa (blanco/magenta/amarillo) y buscador en el borde del globo
 ## Audio
 - [x] Música con tensión progresiva (setTension: acordes tensos, latido, tempo) y SFX distintos (spawn / recogida / pasivo)
+
+## Pendiente (no hecho aún)
+- [ ] Pulsos de trade-off (Sobrecarga/Latencia) y umbral terminal L_min (victoria no trivial)
+- [ ] θ_s explícito por nivel fijo + panel "qué me falta" (4 barras)
+- [ ] Marcado visual de países colapsados en el mapa (borde punteado)
+- [ ] Verificar ≥45 % del gasto de ADN en el medio juego; ADN sobrante (~30) sugiere afinar Cmax/costes
+- [ ] Recalibrar Gusano neural (9) y Cristal (13); pars de niveles fijos a la nueva duración
+- [ ] Investigación en foros/Steam (RESEARCH.md solo tiene wiki + diseño de economías)

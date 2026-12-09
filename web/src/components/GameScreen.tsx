@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gameDate } from '../game/engine';
-import { LEVELS, objectiveProgress, PATHOGENS, type PathogenType } from '../game/levels';
+import { levelById, objectiveProgress, PATHOGENS, type PathogenType } from '../game/levels';
 import { fmt, fmtShort } from '../i18n';
 import { WORLD as W } from '../game/world';
 import { objText } from '../screens/Menus';
@@ -66,7 +66,7 @@ export default function GameScreen() {
   const [endClosed, setEndClosed] = useState(false);
   useDnaSounds(g);
   const over = g.status !== 'playing';
-  const lv = g.level ? LEVELS.find((l) => l.id === g.level) : null;
+  const lv = g.level ? levelById(g.level) : null;
 
   // pausa automatica mientras haya un panel abierto (tiempo para decidir)
   const resume = useRef(0);
@@ -301,13 +301,13 @@ function EndScreen({ g, onView }: { g: GameState; onView: () => void }) {
   const newRecord = useStore((s) => s.newRecord);
   const earned = useStore((s) => s.earnedStars);
   const won = g.status === 'won';
-  const lv = g.level ? LEVELS.find((l) => l.id === g.level) : null;
-  const next = lv ? LEVELS.find((l) => l.id === lv.id + 1) : null;
+  const lv = g.level ? levelById(g.level) : null;
+  const next = lv ? levelById(lv.id + 1) : null;
   const text = won
     ? lv && lv.objective.kind !== 'extinction' ? tr('end.objText', { name: g.name, days: g.tick }) : tr('end.winText', { name: g.name, days: g.tick })
     : g.reason === 'cure' ? tr('end.cureText', { name: g.name }) : tr('end.extinctText', { name: g.name });
   const play = (level: number) => {
-    const L = LEVELS.find((l) => l.id === level);
+    const L = levelById(level);
     startSetup(L ? { level, name: g.name, difficulty: L.difficulty, autoCollect: g.autoCollect, pathogen: L.type } : { level: 0, name: g.name, difficulty: g.difficulty, autoCollect: g.autoCollect, pathogen: g.pathogen as PathogenType }, L ? 'name' : 'type');
   };
   return (

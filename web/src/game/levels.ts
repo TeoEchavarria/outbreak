@@ -1,4 +1,5 @@
 import type { Bilingual, Difficulty, Effects } from './types';
+import { FIRST_INFINITE_ID, generateProgressiveLevel } from './progressive';
 
 export type PathogenType = 'virus' | 'bacteria' | 'fungus' | 'parasite' | 'neural' | 'necro' | 'simian' | 'shadow' | 'xeno';
 
@@ -92,7 +93,7 @@ export interface Level {
   start: string[] | null; // paises de inicio permitidos (null = cualquiera)
   objective: Objective;
   par: number; // dias para 3 estrellas
-  mods?: { cure?: number; detect?: number; measures?: number; points?: number };
+  mods?: { cure?: number; detect?: number; measures?: number; points?: number; dna?: number };
   limit?: number; // limite de dias
 }
 
@@ -176,4 +177,15 @@ export function objectiveProgress(
 
 export function stars(level: Level, days: number): number {
   return days <= level.par ? 3 : days <= level.par * 1.4 ? 2 : 1;
+}
+
+const INF_CACHE = new Map<number, Level>();
+/** Nivel por id: los fijos salen de LEVELS; los de la campana infinita (id >= 14) se generan al vuelo. */
+export function levelById(id: number): Level | undefined {
+  const fixed = LEVELS.find((l) => l.id === id);
+  if (fixed) return fixed;
+  if (id < FIRST_INFINITE_ID) return undefined;
+  let lv = INF_CACHE.get(id);
+  if (!lv) { lv = generateProgressiveLevel(id); INF_CACHE.set(id, lv); }
+  return lv;
 }

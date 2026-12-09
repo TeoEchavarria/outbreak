@@ -1,7 +1,7 @@
 import { chance, next, pick } from './rng';
 import { ABILITIES } from './abilities';
 import { C_MAX, incomeCapped, intensity, progressX, stepCost } from './balance';
-import { LEVELS, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
+import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { CARD_DECK, REGIONS, WORLD_EVENTS, regionMods, validateCard, type ActiveEvent } from './worldEvents';
 import { UPGRADES, UPGRADE_BY_ID, computeStats } from './upgrades';
@@ -33,7 +33,7 @@ export interface NewGameOptions {
 }
 
 export function newGame(W: World, o: NewGameOptions): GameState {
-  const lv = o.level ? LEVELS.find((l) => l.id === o.level) : undefined;
+  const lv = o.level ? levelById(o.level) : undefined;
   const pt = PATHOGENS[lv?.type ?? o.pathogen ?? 'virus'];
   const diff = lv?.difficulty ?? o.difficulty;
   const D0 = DIFFICULTY[diff];
@@ -74,7 +74,7 @@ export function newGame(W: World, o: NewGameOptions): GameState {
       cure: D0.cure * pt.cure * (lv?.mods?.cure ?? 1),
       detect: D0.detect * (lv?.mods?.detect ?? 1),
       measures: D0.measures * (lv?.mods?.measures ?? 1),
-      dna: D0.dna,
+      dna: D0.dna * (lv?.mods?.dna ?? 1),
       score: D0.score,
     },
   };
@@ -540,7 +540,7 @@ export function step(g: GameState, W: World): void {
 
   // --- ADN pasivo: el patogeno tambien genera puntos con el tiempo ---
   const act = Math.log10(1 + dayInf + 10 * dayDead) * 0.005 * (1 + v.severity / 10 + v.lethality * 15); // infectar y matar tambien da ADN
-  const par = g.level ? (LEVELS.find((l) => l.id === g.level)?.par ?? 400) : 400;
+  const par = g.level ? (levelById(g.level)?.par ?? 400) : 400;
   const xp = progressX(g.tick, par, (t.i + t.d) / W.totalPop, g.cure.progress);
   const inten = intensity(xp);
   // --- eventos del mundo: mas frecuentes en el medio juego; potencian o penalizan cualidades que tienes ---
@@ -602,7 +602,7 @@ export function step(g: GameState, W: World): void {
   // --- fin de partida ---
   if (g.sandbox) return;
   const alive = t.s + t.i;
-  const lvl = g.level ? LEVELS.find((l) => l.id === g.level) : undefined;
+  const lvl = g.level ? levelById(g.level) : undefined;
   if (lvl && lvl.objective.kind !== 'extinction' && objectiveProgress(lvl.objective, t, tp) >= 1) finish(g, 'won', 'objective', W);
   else if (lvl?.limit && g.tick >= lvl.limit) finish(g, 'lost', 'time', W);
   else if (alive < KILL_THRESHOLD) finish(g, 'won', 'eradicated', W);

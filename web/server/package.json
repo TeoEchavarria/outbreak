@@ -1,0 +1,1 @@
+{ "name": "outbreak-ranking", "private": true, "type": "module", "scripts": { "start": "node ranking.mjs" }, "dependencies": { "mongodb": "^6.9.0" } }
