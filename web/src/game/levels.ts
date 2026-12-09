@@ -93,7 +93,7 @@ export interface Level {
   start: string[] | null; // paises de inicio permitidos (null = cualquiera)
   objective: Objective;
   par: number; // dias para 3 estrellas
-  mods?: { cure?: number; detect?: number; measures?: number; points?: number; dna?: number };
+  mods?: { cure?: number; detect?: number; measures?: number; points?: number; dna?: number; lmin?: number };
   limit?: number; // limite de dias
 }
 
@@ -115,7 +115,7 @@ export const LEVELS: Level[] = [
   {
     id: 3, type: 'bacteria', difficulty: 'normal', start: null, par: 850,
     name: { es: 'Bacteria resistente', en: 'Resistant Bacteria' },
-    desc: { es: 'Mata a 2 000 millones de personas.', en: 'Kill 2 billion people.' },
+    desc: { es: 'Mata al 35 % de la humanidad.', en: 'Kill 35% of humanity.' },
     tip: { es: 'Contagia primero, mata después. Los síntomas te delatan.', en: 'Spread first, kill later. Symptoms give you away.' },
     objective: { kind: 'deadPct', pct: 35 }, mods: { detect: 1.2, cure: 1.0 },
   },

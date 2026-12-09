@@ -33,3 +33,8 @@
 - [x] θ_s por capítulo fijo: 8 capítulos con mods (cure/detect/measures/dna) y pars nuevos (700–1500 días); cap. 1 → 90 países, cap. 2 → 95 %, cap. 3 → 35 % muertos. Bot: 1–6 ganan, 7 casi imposible (1/6), 8 mixto.
 - [~] Especiales (partida libre): Cristal 105 cure 1.1 (estándar 8/8, 20 min); Gusano neural 101 cure 0.72 pero dura ~28–31 min (el objetivo "extinción" domina, no la cura): pendiente reducir su objetivo.
 - [ ] L_min NO implementado: los objetivos de muertes/extinción ya exigen letalidad; añadirlo a objetivos de infección cambiaría el balance sin evidencia.
+
+## Actualización (campaña progresiva + L_min)
+- [x] Campaña progresiva: el capítulo N+1 exige GANAR el N (isLevelUnlocked + guarda en startSetup); la pantalla muestra 🔒, "Bloqueado: gana el capítulo N−1", botón deshabilitado y candados en la tira. Verificado con captura y prueba de que startSetup(level 3) se ignora.
+- [x] L_min: con cura ≥60 % e infección ≥50 %, el déficit de letalidad acelera la cura ×(1+0.6·d); no aplica a objetivos de muertes/extinción ni a plagas lateKill. Efecto sobre los bots: ninguno visible (todos ganan o pierden igual en sim_pace/sim_levels/sim_infinite) → es una presión suave que solo muerde a builds de puro contagio.
+- [ ] Ideas de plagas especiales (texto del usuario): NO implementadas ni verificadas en wiki/Ndemic; Gusano neural sigue durando ~30 min.

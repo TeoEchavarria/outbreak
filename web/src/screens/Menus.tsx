@@ -3,7 +3,7 @@ import { getRanking, playerId, remote, type Metric, type Row } from '../ranking'
 import { levelById, PATHOGENS, SPECIAL_TYPES, STANDARD_TYPES, type Level, type PathogenType } from '../game/levels';
 import type { Difficulty } from '../game/types';
 import { fmt } from '../i18n';
-import { campaignPoints, currentChapter, loadSave, useStore } from '../store';
+import { campaignPoints, currentChapter, isLevelUnlocked, loadSave, useStore } from '../store';
 import { BackBtn, Backdrop, Dna, PathogenArt, Screen, Silver } from '../ui';
 import { useTr } from '../useTr';
 import MapStage, { ViewToggle } from '../components/MapStage';
@@ -130,7 +130,8 @@ export function LevelsScreen() {
   const info = PATHOGENS[lv.type];
   const st = progress.stars[sel] ?? 0;
   const best = progress.best?.[sel] ?? 0;
-  const status = st > 0 ? (es ? 'Superado' : 'Cleared') : sel === cur ? (es ? 'Capítulo actual' : 'Current chapter') : (es ? 'Pendiente' : 'Pending');
+  const locked = !isLevelUnlocked(progress, sel);
+  const status = locked ? (es ? `Bloqueado: gana el capítulo ${sel - 1}` : `Locked: win chapter ${sel - 1}`) : st > 0 ? (es ? 'Superado' : 'Cleared') : sel === cur ? (es ? 'Capítulo actual' : 'Current chapter') : (es ? 'Pendiente' : 'Pending');
   const first = Math.max(1, Math.min(sel - 5, cur + 4 - 11));
   const dots = Array.from({ length: 12 }, (_, i) => first + i);
   return (
@@ -138,26 +139,27 @@ export function LevelsScreen() {
       <BackBtn onClick={() => go('play')} />
       <Screen>
         <h1 className="title">{tr('level.title')}</h1>
+        <p className="lvl-sub">{es ? 'Campaña progresiva: para jugar el capítulo N+1 debes GANAR el capítulo N.' : 'Progressive campaign: you must WIN chapter N to play chapter N+1.'} <b>{es ? `Capítulos superados: ${Object.values(progress.stars).filter((x) => x > 0).length}` : `Cleared: ${Object.values(progress.stars).filter((x) => x > 0).length}`}</b></p>
         <div className="chapcard" key={sel}>
           <div className="chap-art"><LevelArt id={lv.id} type={lv.type} /></div>
           <div className="chap-body">
             <div className="lvl-n">{es ? 'Capítulo' : 'Chapter'} {lv.id} · {info.name[lang]} · {tr('new.' + lv.difficulty)}</div>
             <h2>{lv.name[lang]}</h2>
-            <p className={`chap-status ${st > 0 ? 'ok' : ''}`}>{st > 0 ? '✔ ' : sel === cur ? '▶ ' : '○ '}{status}</p>
+            <p className={`chap-status ${st > 0 ? 'ok' : ''} ${locked ? 'lock' : ''}`}>{locked ? '🔒 ' : st > 0 ? '✔ ' : sel === cur ? '▶ ' : '○ '}{status}</p>
             <p><b>{objText(lv, tr)}</b></p>
             <p>{lv.desc[lang]}</p>
             <p className="chap-tip">💡 {lv.tip[lang]}</p>
             <p className="stars">{'★'.repeat(st)}<span style={{ opacity: 0.3 }}>{'★'.repeat(3 - st)}</span> {best > 0 && <small>· {es ? 'Mejor' : 'Best'}: {fmt(best, lang)}</small>}</p>
-            <button className="silver" onClick={() => startSetup({ level: lv.id, name: DEFAULT_NAME, difficulty: lv.difficulty, autoCollect: false, pathogen: lv.type })}>
-              {st > 0 ? (es ? 'Repetir capítulo' : 'Replay chapter') : (es ? 'Jugar capítulo' : 'Play chapter')} {lv.id}
+            <button className="silver" disabled={locked} onClick={() => startSetup({ level: lv.id, name: DEFAULT_NAME, difficulty: lv.difficulty, autoCollect: false, pathogen: lv.type })}>
+              {locked ? '🔒 ' : ''}{st > 0 ? (es ? 'Repetir capítulo' : 'Replay chapter') : (es ? 'Jugar capítulo' : 'Play chapter')} {lv.id}
             </button>
           </div>
         </div>
         <div className="chapstrip">
           <button disabled={sel <= 1} onClick={() => setSel(sel - 1)}>◂</button>
           {dots.map((n) => {
-            const stn = progress.stars[n] ?? 0;
-            return <button key={n} className={`${n === sel ? 'on' : ''} ${stn > 0 ? 'done' : n === cur ? 'now' : ''}`} onClick={() => setSel(n)} title={`${es ? 'Capítulo' : 'Chapter'} ${n}`}>{n}<small>{stn > 0 ? '★'.repeat(stn) : n === cur ? '▶' : '·'}</small></button>;
+            const stn = progress.stars[n] ?? 0, lk = !isLevelUnlocked(progress, n);
+            return <button key={n} className={`${n === sel ? 'on' : ''} ${stn > 0 ? 'done' : n === cur ? 'now' : ''} ${lk ? 'lk' : ''}`} onClick={() => setSel(n)} title={`${es ? 'Capítulo' : 'Chapter'} ${n}`}>{n}<small>{lk ? '🔒' : stn > 0 ? '★'.repeat(stn) : '▶'}</small></button>;
           })}
           <button onClick={() => setSel(sel + 1)}>▸</button>
         </div>

@@ -31,3 +31,15 @@ export function incomeCapped(activity: number, balance: number): number {
 export function stepCost(base: number, ownedInFamily: number, paid: number): number {
   return Math.round(base * Math.pow(FAMILY_R, ownedInFamily) + paid * GLOBAL_SURCHARGE);
 }
+
+// Presion terminal: con la cura avanzada y el mundo cubierto, poca letalidad acelera la investigacion.
+export const LMIN_DEFAULT = 0.02;
+export const LMIN_CURE_FROM = 0.6;
+export const LMIN_INF_FROM = 0.5;
+export const LMIN_PUSH = 0.6;
+/** Multiplicador de la tasa de cura por deficit de letalidad (1 = sin efecto). */
+export function terminalPressure(cure01: number, inf01: number, lethality: number, lmin: number): number {
+  if (cure01 < LMIN_CURE_FROM || inf01 < LMIN_INF_FROM) return 1;
+  const d = Math.max(0, 1 - lethality / Math.max(1e-6, lmin));
+  return 1 + LMIN_PUSH * d;
+}

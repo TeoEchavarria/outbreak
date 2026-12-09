@@ -17,3 +17,24 @@ describe('economia con techo y ritmo', () => {
     expect(c - b).toBeGreaterThan(b - a);
   });
 });
+
+import { terminalPressure } from './game/balance';
+import { isLevelUnlocked } from './store';
+describe('presion terminal L_min', () => {
+  it('solo actua en fase tardia y con deficit de letalidad', () => {
+    expect(terminalPressure(0.3, 0.9, 0, 0.02)).toBe(1);
+    expect(terminalPressure(0.8, 0.2, 0, 0.02)).toBe(1);
+    expect(terminalPressure(0.8, 0.9, 0.02, 0.02)).toBe(1);
+    expect(terminalPressure(0.8, 0.9, 0, 0.02)).toBeCloseTo(1.6, 5);
+    expect(terminalPressure(0.8, 0.9, 0.01, 0.02)).toBeCloseTo(1.3, 5);
+  });
+});
+describe('campana progresiva', () => {
+  it('el capitulo N+1 exige ganar el N', () => {
+    expect(isLevelUnlocked({ stars: {} }, 1)).toBe(true);
+    expect(isLevelUnlocked({ stars: {} }, 2)).toBe(false);
+    expect(isLevelUnlocked({ stars: { 1: 1 } }, 2)).toBe(true);
+    expect(isLevelUnlocked({ stars: { 1: 1 } }, 3)).toBe(false);
+    expect(isLevelUnlocked({ stars: { 1: 0, 2: 3 } }, 2)).toBe(false);
+  });
+});

@@ -28,6 +28,7 @@ export function diagnose(g: GameState): Hint[] {
   if (inf > 0.5 && v.lethality < 0.02) hints.push({ id: 'lethal', sev: 3, es: 'Más de la mitad infectada pero casi sin letalidad: te faltará presión final.', en: 'Over half infected but almost no lethality: you will lack final pressure.' });
   if (inf < 0.25 && v.lethality > 0.03) hints.push({ id: 'early', sev: 2, es: 'Letalidad alta demasiado pronto: matas las cadenas de contagio y alertas al mundo.', en: 'Lethality too high too early: you kill your own chains and alert the world.' });
   if (t.detectedCountries > 20 && v.stealth < 0.2 && v.evade < 0.2) hints.push({ id: 'stealth', sev: 1, es: 'Muchos países te detectan: sigilo o evasión reducirían las medidas.', en: 'Many countries detect you: stealth or evasion would reduce measures.' });
+  if (g.cure.progress >= 60 && inf >= 0.5 && v.lethality < 0.02) hints.push({ id: 'lmin', sev: 3, es: 'Presión terminal baja: con la cura avanzada y poca letalidad, los gobiernos aceleran la investigación.', en: 'Low terminal pressure: with the cure advanced and little lethality, governments speed up research.' });
   if (g.points >= 60) hints.push({ id: 'save', sev: 1, es: 'Acumulas ADN sin gastar: el techo hace que pierdas ingresos.', en: 'You are hoarding DNA: the cap makes you lose income.' });
   return hints.sort((a, b) => b.sev - a.sev).slice(0, 4);
 }

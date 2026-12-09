@@ -1,6 +1,6 @@
 import { chance, next, pick } from './rng';
 import { ABILITIES } from './abilities';
-import { C_MAX, incomeCapped, intensity, progressX, stepCost } from './balance';
+import { C_MAX, LMIN_DEFAULT, terminalPressure, incomeCapped, intensity, progressX, stepCost } from './balance';
 import { levelById, PATHOGENS, objectiveProgress, type PathogenType, type Special } from './levels';
 import type { Bubble, CState, Difficulty, GameState, Totals } from './types';
 import { scoreOf } from './score';
@@ -515,6 +515,11 @@ export function step(g: GameState, W: World): void {
     rate /= 1 + 1.6 * v.drugRes;
     rate *= 1 - Math.min(0.85, v.antiCure);
     rate *= rm.global.cure;
+    if (!sp.lateKill) {
+      const lv0 = g.level ? levelById(g.level) : undefined;
+      const lmin = lv0?.mods?.lmin ?? LMIN_DEFAULT;
+      if (!lv0 || (lv0.objective.kind !== 'deadPct' && lv0.objective.kind !== 'extinction')) rate *= terminalPressure(g.cure.progress / 100, (g.totals.i + g.totals.d) / W.totalPop, v.lethality, lmin);
+    }
     g.cure.rate = rate;
     g.cure.progress = Math.min(100, g.cure.progress + rate);
     for (const m of [25, 50, 75]) {

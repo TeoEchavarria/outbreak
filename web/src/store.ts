@@ -120,7 +120,10 @@ export const useStore = create<Store>((set, get) => ({
 
   setLang: (lang) => { write(LANG_KEY, lang); document.documentElement.lang = lang; set({ lang }); },
   go: (screen) => set({ screen }),
-  startSetup: (setup, next = 'name') => set({ setup, screen: next }),
+  startSetup: (setup, next = 'name') => {
+    if (setup.level > 0 && setup.level < 100 && !isLevelUnlocked(get().progress, setup.level)) return; // campana progresiva: hay que GANAR el capitulo anterior
+    set({ setup, screen: next });
+  },
 
   // Laboratorio: partida de pruebas con todo comprado y un estado de mitad de juego, ajustable desde el panel
   startLab: (pathogen) => {
